@@ -268,6 +268,46 @@ class McpContractTest(unittest.TestCase):
         }))
         self.assertIn("playerId", custom[0].text)
 
+    def test_project_template_has_complete_single_root_layout(self):
+        from modsdk_mcp.templates import generate_mod_project
+
+        files = generate_mod_project(mod_name="测试模组", mod_id="demo", version="2.3.4")
+        self.assertTrue(all(path.startswith("demo/") for path in files))
+        pack_dirs = {path.split("/")[1] for path in files}
+        self.assertEqual(2, len(pack_dirs))
+        behavior_dir = next(name for name in pack_dirs if name.startswith("behavior_pack_"))
+        resource_dir = next(name for name in pack_dirs if name.startswith("resource_pack_"))
+        self.assertRegex(behavior_dir, r"^behavior_pack_[0-9a-f]{8}$")
+        self.assertRegex(resource_dir, r"^resource_pack_[0-9a-f]{8}$")
+        self.assertEqual("", files["demo/" + behavior_dir + "/entities/"])
+        behavior = json.loads(files["demo/" + behavior_dir + "/manifest.json"])
+        resource = json.loads(files["demo/" + resource_dir + "/manifest.json"])
+        another = generate_mod_project(mod_name="测试模组", mod_id="demo")
+        self.assertNotEqual(pack_dirs, {path.split("/")[1] for path in another})
+        self.assertIn("demo/" + behavior_dir + "/demo_Script/modMain.py", files)
+        self.assertEqual("data", behavior["modules"][0]["type"])
+        self.assertEqual("resources", resource["modules"][0]["type"])
+        self.assertEqual([2, 3, 4], behavior["header"]["version"])
+        self.assertEqual(resource["header"]["uuid"], behavior["dependencies"][0]["uuid"])
+        self.assertEqual(resource["header"]["version"], behavior["dependencies"][0]["version"])
+        identifiers = [manifest[section]["uuid"] if section == "header" else manifest[section][0]["uuid"]
+                       for manifest in (behavior, resource) for section in ("header", "modules")]
+        self.assertEqual(4, len(set(identifiers)))
+        for path, content in files.items():
+            if path.endswith(".py"):
+                compile(content, path, "exec")
+        result = run(call_tool("generate_mod_project", {"mod_name": "测试模组", "mod_id": "demo"}))
+        self.assertIn('"files_written": false', result[0].text)
+        self.assertIn('```json', result[0].text)
+        self.assertRegex(result[0].text, r'demo/behavior_pack_[0-9a-f]{8}/entities/')
+        self.assertFalse(first_payload(result) and first_payload(result).get("status") == "blocked")
+
+    def test_project_rejects_invalid_paths_and_versions(self):
+        for arguments in ({"mod_id": "../escape"}, {"mod_id": "demo", "version": "1.0"}):
+            result = first_payload(run(call_tool("generate_mod_project", dict(mod_name="Demo", **arguments))))
+            self.assertEqual("blocked", result["status"])
+            self.assertIn("PROJECT_ARGUMENT_INVALID", {issue["code"] for issue in result["issues"]})
+
     def test_all_generators_return_non_blocked_representative_output(self):
         samples = {
             "generate_mod_project": {"mod_name": "Demo", "mod_id": "demo"},

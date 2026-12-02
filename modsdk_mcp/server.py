@@ -687,14 +687,22 @@ async def list_tools() -> List[Tool]:
         # 代码生成工具
         Tool(
             name="generate_mod_project",
-            description="""生成一个完整的 Mod 项目模板，包含入口文件、服务端系统、客户端系统。
+            description="""返回完整 Mod 工程模板文本，不直接写入磁盘（files_written=false）。必须将全部文件放入同一个 {mod_id}/ 工程目录。
+
+【工程结构】
+{mod_id}/behavior_pack_<随机8位十六进制>/manifest.json：data 模块，依赖配套资源包 UUID。
+{mod_id}/behavior_pack_<随机后缀>/entities/：模板约定的空目录，落盘和打包时必须保留。
+{mod_id}/behavior_pack_<随机后缀>/{mod_id}_Script/：入口与服务端、客户端脚本。
+{mod_id}/resource_pack_<随机8位十六进制>/manifest.json：resources 模块；无需额外材质文件。
+每次生成分别随机产生两个包目录后缀；同次返回的路径保持一致，脚本模块路径不受后缀影响。
+两份清单自动生成独立 UUID 并关联版本。空目录是工程模板约定，不代表所有引擎都强制要求。
 
 【重要：脚本目录必须直接放在 behavior_pack 下面】
 脚本文件夹直接放在行为包根目录下，这是网易 ModSDK 的强制要求！
 
 【项目结构规范】
 1. 脚本文件夹命名：{mod_id}_Script（如 myMod_Script）
-2. 脚本文件夹必须位于：behavior_pack_{mod_id}/{mod_id}_Script/（直接在行为包根目录下）
+2. 脚本文件夹必须位于：{mod_id}/behavior_pack_<随机后缀>/{mod_id}_Script/（直接在行为包根目录下）
 3. 每个 Python 文件夹包含 __init__.py
 4. modMain.py 的 @Mod.Binding(name=...) 与脚本文件夹名同步
 
@@ -1984,21 +1992,37 @@ async def call_tool(name: str, arguments: Dict[str, Any]) -> List[TextContent]:
     # 代码生成工具
     elif name == "generate_mod_project":
         mod_id = arguments.get("mod_id")
-        files = generate_mod_project(
-            mod_name=arguments.get("mod_name"),
-            mod_id=mod_id,
-            author=arguments.get("author", "Author"),
-            description=arguments.get("description", "A Minecraft mod"),
-            version=arguments.get("version", "1.0.0")
-        )
-        
-        output = "## 生成的 Mod 项目文件\n\n"
+        try:
+            files = generate_mod_project(
+                mod_name=arguments.get("mod_name"),
+                mod_id=mod_id,
+                author=arguments.get("author", "Author"),
+                description=arguments.get("description", "A Minecraft mod"),
+                version=arguments.get("version", "1.0.0")
+            )
+        except ValueError as exc:
+            return _blocked_report("PROJECT_ARGUMENT_INVALID", str(exc))
+
+        output = "## Mod 工程模板（尚未写入磁盘）\n\n"
+        output += json.dumps({
+            "files_written": False,
+            "project_root": mod_id + "/",
+            "directories": [path for path in files if path.endswith("/")],
+            "files": [path for path in files if not path.endswith("/")],
+            "verification": "仅静态校验；未执行编辑器导入或游戏运行验证",
+        }, ensure_ascii=False, indent=2) + "\n\n"
         for filename, content in files.items():
-            output += f"### `{filename}`\n\n```python\n{content}\n```\n\n"
+            if filename.endswith("/"):
+                output += f"### 空目录 `{filename}`\n\n必须创建并在打包时保留。\n\n"
+                continue
+            language = "json" if filename.endswith(".json") else "python"
+            output += f"### `{filename}`\n\n```{language}\n{content}\n```\n\n"
 
         project_root = "{}_Script".format(mod_id)
         artifacts = []
         for filename, content in files.items():
+            if filename.endswith("/"):
+                continue
             if filename.endswith("/server.py"):
                 side = "server"
             elif filename.endswith("/client.py"):
@@ -2010,7 +2034,7 @@ async def call_tool(name: str, arguments: Dict[str, Any]) -> List[TextContent]:
             artifacts.append(Artifact(
                 content=content,
                 filename=filename,
-                artifact_type="python",
+                artifact_type="json" if filename.endswith(".json") else "python",
                 side=side,
                 target_version=CURRENT_TARGET_VERSION,
                 project_modules=(project_root, mod_id),

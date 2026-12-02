@@ -9,6 +9,9 @@
 """
 
 from typing import Dict, Any, Optional
+import json
+import re
+import uuid
 
 
 # ============================================================================
@@ -499,11 +502,18 @@ class TemplateGenerator:
         Returns:
             文件名到内容的映射
         """
+        if not isinstance(mod_id, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", mod_id):
+            raise ValueError("mod_id must be a Python identifier using ASCII letters, digits and underscores")
+        if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+            raise ValueError("version must contain three non-negative integers, e.g. 1.0.0")
         class_name = to_camel_case(mod_id)
         project_folder = get_project_folder_name(mod_id)  # 项目根目录：{mod_id}_Script
         
         # 脚本目录直接放在 behavior_pack 根目录下，ModSDK 会从该根目录加载脚本目录。
-        script_base = "behavior_pack_{}/{}/".format(mod_id, project_folder)
+        project_base = mod_id + "/"
+        behavior_base = project_base + "behavior_pack_" + uuid.uuid4().hex[:8] + "/"
+        resource_base = project_base + "resource_pack_" + uuid.uuid4().hex[:8] + "/"
+        script_base = behavior_base + project_folder + "/"
         
         files = {
             # 根目录 __init__.py（modMain.py 所在目录）
@@ -540,6 +550,29 @@ class TemplateGenerator:
             ),
         }
         
+        pack_version = [int(part) for part in version.split(".")]
+        behavior_uuid, behavior_module_uuid, resource_uuid, resource_module_uuid = [
+            str(uuid.uuid4()) for _ in range(4)
+        ]
+        for base, module_type, header_uuid, module_uuid in (
+            (behavior_base, "data", behavior_uuid, behavior_module_uuid),
+            (resource_base, "resources", resource_uuid, resource_module_uuid),
+        ):
+            manifest = {
+                "format_version": 2,
+                "header": {
+                    "name": mod_name,
+                    "description": description,
+                    "uuid": header_uuid,
+                    "version": pack_version,
+                    "min_engine_version": [1, 21, 0],
+                },
+                "modules": [{"type": module_type, "uuid": module_uuid, "version": pack_version}],
+            }
+            if module_type == "data":
+                manifest["dependencies"] = [{"uuid": resource_uuid, "version": pack_version}]
+            files[base + "manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+        files[behavior_base + "entities/"] = ""
         return files
     
     @staticmethod
