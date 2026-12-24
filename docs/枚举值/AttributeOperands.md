@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/AttributeOperands.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/AttributeOperands.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  AttributeOperands
+# AttributeOperands
 
 class in mod.common.minecraftEnum
 
@@ -19,5 +20,4 @@ class AttributeOperands(object):
 	OperandCurrent = 2		# 当前值操作数
 	TotalOperands = 3		# 操作数总数
 	OperandInvalid = 4		# 无效操作数
-
 ```

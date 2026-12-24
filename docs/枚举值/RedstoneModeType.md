@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/RedstoneModeType.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/RedstoneModeType.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  RedstoneModeType
+# RedstoneModeType
 
 class in mod.common.minecraftEnum
 
@@ -16,5 +17,4 @@ class in mod.common.minecraftEnum
 class RedstoneModeType:
 	KEEP_ON = 0  			# 保持开启
 	REDSTONE_CONTROL = 1 	# 红石控制
-
 ```

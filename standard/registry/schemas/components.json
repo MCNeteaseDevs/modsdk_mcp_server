@@ -1,0 +1,350 @@
+{
+  "schema_version": "2.0",
+  "target_version": "3.11",
+  "bedrock_version": "1.26.20",
+  "components": [
+    {
+      "id": "netease:connected_texture",
+      "domain": "connected_texture",
+      "name": "连接纹理组件 (3.11)",
+      "min_format_version": "1.21.130",
+      "pack_side": "behavior_json",
+      "description": "根据相邻方块自动切换各面贴图格位，实现无缝玻璃、边框、管道等。须与 minecraft:geometry 和 minecraft:material_instances 同用。",
+      "properties": {
+        "material_instances": "简写模式（最多32项），与 rules 互斥；键为材质实例名/六朝向/*，值为 terrain_texture.json 中声明了 netease:ct_layout 的贴图名",
+        "connects_to": "简写模式可选（最多16项），与 rules 互斥；元素可为方块 id 或 {name, tag, states, agree_on, at}",
+        "rules": "规则列表模式（最多32条），与 material_instances/顶层 connects_to 互斥；每条含 on, sheet, connects_to, connection_layer, occlusion",
+        "connection_states": "可选，两种模式均可；须同时包含 down/up/north/south/west/east 六个布尔方块状态名"
+      },
+      "constraints": [
+        "方块行为包 format_version >= 1.21.130",
+        "必须同时配置 minecraft:geometry 与 minecraft:material_instances（仅 unit_cube 或 blocks.json 不生效）",
+        "不支持 PBR (.texture_set.json)；手持与掉落物显示基础贴图"
+      ],
+      "minimal_example": {
+        "format_version": "1.21.130",
+        "minecraft:block": {
+          "description": {
+            "identifier": "demo:ct_glass",
+            "menu_category": { "category": "construction" }
+          },
+          "components": {
+            "minecraft:geometry": "minecraft:geometry.full_block",
+            "minecraft:material_instances": {
+              "*": { "texture": "demo_ct_glass_base", "render_method": "blend" }
+            },
+            "netease:connected_texture": {
+              "material_instances": { "*": "demo_ct_glass_sheet" },
+              "connects_to": ["demo:ct_glass", "minecraft:glass"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:ct_layout",
+      "domain": "connected_texture",
+      "name": "连接纹理图集切格布局 (3.11)",
+      "min_format_version": "1.21.130",
+      "pack_side": "resource_json",
+      "description": "在 resource_pack/textures/terrain_texture.json 中声明连接纹理贴图切格规则，格位顺序与 Java Create 模组一致。",
+      "properties": {
+        "horizontal": "2x2 (4格) 横向左右邻接",
+        "vertical": "2x2 (4格) 纵向上下邻接",
+        "cross": "4x4 (16格) 四向邻接",
+        "rectangle": "4x4 (16格) 九宫格边框",
+        "omnidirectional": "8x8 (47有效格) 八向含内拐角拼接"
+      },
+      "constraints": [
+        "源贴图须为未压缩格式，宽高为布局边长(2/4/8)的整数倍",
+        "随机变体数 × 布局总格数 <= 256",
+        "未引用的声明也会占用图集空间，应及时清理"
+      ],
+      "minimal_example": {
+        "resource_pack_name": "demo_rp",
+        "texture_name": "atlas.terrain",
+        "texture_data": {
+          "demo_ct_glass_base": { "textures": "textures/blocks/ct_glass_base" },
+          "demo_ct_glass_sheet": {
+            "textures": "textures/blocks/ct_glass_sheet",
+            "netease:ct_layout": "omnidirectional"
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:dimension_info",
+      "domain": "worldgen",
+      "name": "数据驱动维度入口 (3.11)",
+      "min_format_version": "1.21.120",
+      "pack_side": "behavior_json",
+      "description": "置于 behavior_pack/netease_dimension/dm<N>.json（N >= 21，禁前导零）。",
+      "properties": {
+        "netease:dimension_type": "minecraft:overworld | minecraft:nether | minecraft:the_end",
+        "netease:height": "{min: int, max: int}，仅 data_driven 可用，[-512, 512]，16 的整数倍，max > min",
+        "netease:generator": "{type: 'data_driven', terrain_settings: 'ns:id', biome_source?: 'ns:id'} 或 6 种原版生成器"
+      },
+      "constraints": [
+        "dm0~dm2 不可用，dm3~dm20 预留，新维度 >= dm21 且禁止前导零",
+        "data_driven 下 minecraft:overworld 默认高度是 (0, 256) 而非 (-64, 320)"
+      ],
+      "minimal_example": {
+        "format_version": "1.21.120",
+        "netease:dimension_info": {
+          "components": {
+            "netease:dimension_type": "minecraft:overworld",
+            "netease:height": { "min": -64, "max": 320 },
+            "netease:generator": {
+              "type": "data_driven",
+              "terrain_settings": "demo:main_terrain",
+              "biome_source": "demo:main_biomes"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:terrain_settings",
+      "domain": "worldgen",
+      "name": "世界生成地形总配置 (3.11)",
+      "min_format_version": "1.21.120",
+      "pack_side": "behavior_json",
+      "description": "置于 behavior_pack/netease_worldgen/terrain_settings/（目录复数 ↔ 根键单数）。",
+      "properties": {
+        "description.identifier": "全局唯一 namespace:id",
+        "sea_level": "海平面高度整数",
+        "cell_size": "密度采样格尺寸 {x, y, z}",
+        "fill_block": "默认实心方块",
+        "fluid_block": "默认流体方块",
+        "router": "包含 final_density 与可选气候通道（temperature/humidity/continentalness/erosion/depth/weirdness）",
+        "inline_noises": "可选局部噪声定义表",
+        "functions": "可选局部密度函数表"
+      },
+      "constraints": [
+        "若任何 Jigsaw 结构使用非 none 的 terrain_adaptation，final_density 必须叠加 {\"type\": \"beardifier\"}",
+        "乘法算子为 mul 而非 multiply"
+      ],
+      "minimal_example": {
+        "format_version": "1.21.120",
+        "netease:terrain_settings": {
+          "description": { "identifier": "demo:main_terrain" },
+          "sea_level": 63,
+          "cell_size": { "x": 4, "y": 8, "z": 4 },
+          "fill_block": "minecraft:stone",
+          "fluid_block": "minecraft:water",
+          "router": {
+            "final_density": {
+              "type": "add",
+              "left": {
+                "type": "gradient",
+                "axis": "y",
+                "tiling": "clamp_to_edge",
+                "from_coordinate": 40,
+                "to_coordinate": 90,
+                "from_value": 1.0,
+                "to_value": -1.0
+              },
+              "right": { "type": "beardifier" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:biome_source",
+      "domain": "worldgen",
+      "name": "世界生成群系分布源 (3.11)",
+      "min_format_version": "1.21.120",
+      "pack_side": "behavior_json",
+      "description": "置于 behavior_pack/netease_worldgen/biome_sources/（支持 6 种 placement.source.type）。",
+      "properties": {
+        "description.identifier": "全局唯一 namespace:id",
+        "default_palette": "兜底地表调色板 identifier",
+        "biomes": "文档级群系绑定表（挂载 palette 与 carvers）",
+        "placement.source.type": "fixed | checkerboard | weighted_pool | multi_noise | partitioned | node_chain"
+      },
+      "constraints": [
+        "所有群系名必须带命名空间（如 minecraft:plains）",
+        "resolution 当前仅支持 {x: 8, z: 8}"
+      ],
+      "minimal_example": {
+        "format_version": "1.21.120",
+        "netease:biome_source": {
+          "description": { "identifier": "demo:main_biomes" },
+          "placement": {
+            "source": { "type": "fixed", "biome": "minecraft:plains" }
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:weapon",
+      "domain": "item_1_10",
+      "name": "网易 1.10 武器/工具组件",
+      "min_format_version": "1.10",
+      "pack_side": "behavior_json",
+      "description": "传统 netease_items_beh 1.10 物品的武器与采集工具核心组件。",
+      "properties": {
+        "type": "sword | pickaxe | hatchet | shovel | hoe（注意斧头是 hatchet）",
+        "level": "0(木/金) | 1(石) | 2(铁) | 3(钻石)",
+        "speed": "基础挖掘速度（整数）",
+        "attack_damage": "近战攻击伤害（整数）",
+        "enchantment": "附魔能力值（整数）"
+      },
+      "constraints": [
+        "必须同时在 description 设置 custom_item_type: 'weapon'",
+        "搭配耐久组件 minecraft:max_damage 时严禁与 minecraft:stacked_by_data 共存"
+      ],
+      "minimal_example": {
+        "format_version": "1.10",
+        "minecraft:item": {
+          "description": { "identifier": "demo:blade", "custom_item_type": "weapon" },
+          "components": {
+            "minecraft:max_stack_size": 1,
+            "minecraft:max_damage": 250,
+            "netease:weapon": { "type": "sword", "level": 2, "speed": 6, "attack_damage": 6, "enchantment": 14 }
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:armor",
+      "domain": "item_1_10",
+      "name": "网易 1.10 盔甲组件",
+      "min_format_version": "1.10",
+      "pack_side": "behavior_json",
+      "description": "传统 netease_items_beh 1.10 盔甲组件，需搭配资源包 attachables。",
+      "properties": {
+        "defense": "护甲值（整数）",
+        "enchantment": "附魔能力值（整数）",
+        "armor_slot": "0(头盔) | 1(胸甲) | 2(护腿) | 3(鞋子)"
+      },
+      "constraints": ["必须在 description 设置 custom_item_type: 'armor'"],
+      "minimal_example": {
+        "format_version": "1.10",
+        "minecraft:item": {
+          "description": { "identifier": "demo:chestplate", "custom_item_type": "armor" },
+          "components": {
+            "minecraft:max_stack_size": 1,
+            "minecraft:max_damage": 240,
+            "netease:armor": { "defense": 6, "enchantment": 9, "armor_slot": 1 }
+          }
+        }
+      }
+    },
+    {
+      "id": "compound_item_tab_group",
+      "domain": "compound_item",
+      "name": "3.11 CompoundItem 自定义分页与分组",
+      "min_format_version": "1.20.50",
+      "pack_side": "behavior_json",
+      "description": "3.11 起国际版组件化物品（CompoundItem）可注册进中国版自定义分页 (netease_tab/) 与分组 (netease_group/)。",
+      "properties": {
+        "netease_tab": "behavior_pack/netease_tab/category_config.json，name 须全小写+下划线",
+        "netease_group": "behavior_pack/netease_group/group_config.json，groups[].list 放物品 identifier"
+      },
+      "constraints": ["请勿将高版本国际版组件写入传统 netease_items_beh 1.10 物品文件中"],
+      "minimal_example": {
+        "category": [
+          {
+            "name": "demo_tab",
+            "labelText": "itemCategory.name.demo_tab",
+            "icon": "textures/items/apple",
+            "sort_by_identifier": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "minecraft:block_modern",
+      "domain": "block_modern",
+      "name": "现代自定义方块组件集 (1.19.20 / 1.21.130)",
+      "min_format_version": "1.19.20",
+      "pack_side": "behavior_json",
+      "description": "推荐使用现代方块格式；启用 3.11 连接纹理时使用 1.21.130。",
+      "properties": {
+        "minecraft:destructible_by_mining": "{seconds_to_destroy: float} 或 bool",
+        "minecraft:destructible_by_explosion": "{explosion_resistance: float} 或 bool",
+        "minecraft:light_emission": "整数 0..15",
+        "minecraft:light_dampening": "整数 0..15",
+        "minecraft:geometry": "几何体标识符，如 minecraft:geometry.full_block",
+        "minecraft:material_instances": "材质实例字典"
+      },
+      "constraints": ["严禁混入 1.10/1.16 旧组件（destroy_time / block_light_emission 等）"],
+      "minimal_example": {
+        "format_version": "1.21.130",
+        "minecraft:block": {
+          "description": { "identifier": "demo:glow_stone_block" },
+          "components": {
+            "minecraft:destructible_by_mining": { "seconds_to_destroy": 1.5 },
+            "minecraft:light_emission": 12,
+            "minecraft:geometry": "minecraft:geometry.full_block",
+            "minecraft:material_instances": { "*": { "texture": "demo_glow_block", "render_method": "opaque" } }
+          }
+        }
+      }
+    },
+    {
+      "id": "netease:redstone",
+      "domain": "block_modern",
+      "name": "自定义红石源方块 (配合 3.11 动态强度)",
+      "min_format_version": "1.19.20",
+      "pack_side": "behavior_json",
+      "description": "配合服务端 SetRedstoneSourceStrength 在运行时动态调整 0..15 信号强度（不存档）。",
+      "properties": {
+        "type": "producer（红石源）",
+        "strength": "初始信号强度 0..15"
+      },
+      "constraints": ["SetRedstoneSourceStrength 仅对 type='producer' 生效，重新加载需用 block_entity 恢复"],
+      "minimal_example": {
+        "netease:redstone": { "type": "producer", "strength": 0 }
+      }
+    },
+    {
+      "id": "manifest_v2",
+      "domain": "manifest",
+      "name": "标准包清单 manifest.json (format_version: 2)",
+      "min_format_version": "2",
+      "pack_side": "manifest_json",
+      "description": "行为包与资源包各自独立 UUID，行为包 dependencies 指向资源包 header.uuid。",
+      "properties": {
+        "format_version": "整数 2",
+        "header.uuid": "全局唯一标准 UUID",
+        "modules[].type": "data | resources | script | client_data | skin_pack | world_template",
+        "dependencies": "行为包引用资源包 {uuid, version}"
+      },
+      "constraints": ["header.uuid 与 modules[].uuid 禁止重复；禁止 self-dependency"],
+      "minimal_example": {
+        "format_version": 2,
+        "header": {
+          "name": "Demo",
+          "description": "Demo pack",
+          "uuid": "11111111-1111-4111-8111-111111111111",
+          "version": [1, 0, 0],
+          "min_engine_version": [1, 21, 0]
+        },
+        "modules": [
+          { "type": "data", "uuid": "22222222-2222-4222-8222-222222222222", "version": [1, 0, 0] }
+        ]
+      }
+    },
+    {
+      "id": "ui_screen_base",
+      "domain": "ui",
+      "name": "JSON UI 基础画布与 _ui_defs 注册",
+      "min_format_version": "1.0",
+      "pack_side": "ui_json",
+      "description": "自定义 UI 须在 resource_pack/ui/_ui_defs.json 注册路径，并先 RegisterUI 再 CreateUI/PushScreen。",
+      "properties": {
+        "namespace": "全局唯一 UI 命名空间",
+        "controls": "控件树数组",
+        "isHud": "CreateUI 参数：常驻 HUD 须传 isHud=1"
+      },
+      "constraints": ["PushScreen 后须等待 ScreenNode.Create 再访问控件"],
+      "minimal_example": {
+        "namespace": "demo_hud",
+        "main": { "type": "panel", "size": ["100%", "100%"] }
+      }
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/TransferServerFailReason.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/TransferServerFailReason.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  TransferServerFailReason
+# TransferServerFailReason
 
 class in mod.common.minecraftEnum
 
@@ -21,5 +22,4 @@ class TransferServerFailReason(object):
 	TargetIsFull = 14		# 目标ID的服务器已经满员了
 	TargetNotVaild = 15		# 目标ID的服务器不存在或者已经与控制服断开连接
 	ApiInputFail = 16		# 目标玩家不在线
-
 ```

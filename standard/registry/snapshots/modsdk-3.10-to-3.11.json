@@ -1,0 +1,4035 @@
+{
+  "schema_version": "2.0",
+  "from_version": "3.10",
+  "to_version": "3.11",
+  "retrieved_at": "2026-12-24T13:44:27Z",
+  "scope": "同源网易 newdev/docs 抓取的 3.10 稳定版 (ModAPI) 与 3.11 Beta 1 (ModAPI-Beta) 结构化完整差异。",
+  "api": {
+    "before_count": 1736,
+    "after_count": 1721,
+    "added": [
+      {
+        "name": "GetFreezeAnimation",
+        "side": "客户端",
+        "path": "client.component.actorRenderCompClient.ActorRenderCompClient",
+        "doc_class_path": [
+          "实体/渲染"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "True表示动画被冻结"
+        },
+        "desc": "获取实体动画是否被冻结",
+        "remarks": [
+          "适用普通实体（生物蛋/服务端接口创建）与CreateClientEntityByTypeStr创建的客户端实体；实体未同步到客户端或已销毁时返回False"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shiti/xuanran.html#getfreezeanimation"
+      },
+      {
+        "name": "SetFreezeAnimation",
+        "side": "客户端",
+        "path": "client.component.actorRenderCompClient.ActorRenderCompClient",
+        "doc_class_path": [
+          "实体/渲染"
+        ],
+        "param": [
+          {
+            "param_name": "freeze",
+            "param_type": "bool",
+            "param_comment": "True冻结动画，False解冻恢复"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "设置是否成功"
+        },
+        "desc": "冻结或解冻实体动画，冻结后模型保持当前姿态渲染，适用于静态装饰、远处实体等无需动画的场景",
+        "remarks": [
+          "适用普通实体（生物蛋/服务端接口创建）与CreateClientEntityByTypeStr创建的客户端实体；实体未同步到客户端或已销毁时返回False",
+          "冻结同时冻结实体位移增量：冻结期间位置插值保持，解冻后恢复",
+          "纯客户端状态，不写存档、不同步服务端；与服务端SetBlockControlAi(control_entity_ai)冻结共用同一标志，后设置者生效",
+          "冻结期间死亡/受击动画不播放（表现为站姿定格），需要死亡表现前请先解冻",
+          "3.11 起冻结同时跳过骨骼矩阵重算与重拷（渲染CPU成本归零）：渲染部件可见性/贴图切换等Molang表达式一并定格，解冻后恢复求值；GPU提交流程每帧照常执行（模型不会消失）"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shiti/xuanran.html#setfreezeanimation"
+      },
+      {
+        "name": "GetBlockAuxValueFromStates",
+        "side": "客户端",
+        "path": "client.component.blockStateCompClient.BlockStateComponentClient",
+        "doc_class_path": [
+          "方块/方块状态与附加值"
+        ],
+        "param": [
+          {
+            "param_name": "blockName",
+            "param_type": "str",
+            "param_comment": "方块名称"
+          },
+          {
+            "param_name": "states",
+            "param_type": "dict",
+            "param_comment": "方块状态"
+          }
+        ],
+        "return": {
+          "return_type": "int",
+          "return_comment": "方块附加值AuxValue，仅在方块名不存在、states非字典、已有state的值类型不匹配等异常情况下返回-1"
+        },
+        "desc": "根据方块名称和 方块状态 获取方块附加值AuxValue",
+        "remarks": [
+          "本接口为容错设计：states中不存在的state名或非法state值不会导致返回-1，而是被静默忽略，返回应用其余合法state后匹配到的aux（全部非法时回退为方块默认状态的aux，通常为0），因此无法用返回值-1判断states是否全部合法，建议配合GetBlockStatesFromAuxValue回读校验结果",
+          "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及部分方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含\"color\"的方块状态。对这类方块传入\"color\"等已失效的状态不会返回-1，而是被静默忽略并回退为默认状态的附加值（通常为0，行为同上方容错说明）。",
+          "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockauxvaluefromstates"
+      },
+      {
+        "name": "GetBlockStates",
+        "side": "客户端",
+        "path": "client.component.blockStateCompClient.BlockStateComponentClient",
+        "doc_class_path": [
+          "方块/方块状态与附加值"
+        ],
+        "param": [
+          {
+            "param_name": "pos",
+            "param_type": "tuple(float,float,float)",
+            "param_comment": "方块位置"
+          },
+          {
+            "param_name": "dimensionId",
+            "param_type": "int",
+            "param_comment": "方块所在维度，默认为-1，即本地玩家所在维度；传入非负值时可获取对应维度的方块状态"
+          }
+        ],
+        "return": {
+          "return_type": "dict",
+          "return_comment": "方块状态，异常时为None"
+        },
+        "desc": "获取客户端 方块状态",
+        "remarks": [
+          "仅可获取客户端已加载区块内的方块状态，传入dimensionId时同样要求该维度对应区块已加载",
+          "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及部分方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含\"color\"的方块状态。因此会返回空的状态。",
+          "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockstates"
+      },
+      {
+        "name": "GetBlockStatesFromAuxValue",
+        "side": "客户端",
+        "path": "client.component.blockStateCompClient.BlockStateComponentClient",
+        "doc_class_path": [
+          "方块/方块状态与附加值"
+        ],
+        "param": [
+          {
+            "param_name": "blockName",
+            "param_type": "str",
+            "param_comment": "方块名称"
+          },
+          {
+            "param_name": "auxValue",
+            "param_type": "int",
+            "param_comment": "方块附加值AuxValue"
+          }
+        ],
+        "return": {
+          "return_type": "dict",
+          "return_comment": "方块状态，仅在方块名不存在等异常情况下返回None"
+        },
+        "desc": "根据方块名称和方块附加值AuxValue获取 方块状态",
+        "remarks": [
+          "本接口为容错设计：auxValue非法（如-1或超出该方块aux取值范围）时不报错，而是回退为该方块默认状态（aux为0）对应的方块状态，请自行校验入参合法性",
+          "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及部分方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含\"color\"的方块状态。因此查询橙色羊毛时会返回空的状态。",
+          "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块",
+          "特殊值和方块状态的对应关系见 微软文档"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockstatesfromauxvalue"
+      },
+      {
+        "name": "CanSeeNew",
+        "side": "客户端",
+        "path": "client.component.gameCompClient.GameComponentClient",
+        "doc_class_path": [
+          "世界/地图"
+        ],
+        "param": [
+          {
+            "param_name": "fromId",
+            "param_type": "str",
+            "param_comment": "起始对象ID"
+          },
+          {
+            "param_name": "targetId",
+            "param_type": "str",
+            "param_comment": "目标对象ID"
+          },
+          {
+            "param_name": "viewRange",
+            "param_type": "float",
+            "param_comment": "视野距离,默认值8.0"
+          },
+          {
+            "param_name": "onlySolid",
+            "param_type": "bool",
+            "param_comment": "只判断固体方块遮挡,默认True; False则液体方块也会遮挡(仅满格液源遮挡;流动水/岩浆、边缘斜坡流、垂直下落水柱不遮挡)"
+          },
+          {
+            "param_name": "fov",
+            "param_type": "float",
+            "param_comment": "玩家垂直视野FOV角度(度),不传(None)时本地玩家按相机实际FOV判定、远程玩家按引擎默认值判定;仅起始对象为玩家时生效"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否可见"
+        },
+        "desc": "判断起始对象是否可看见目标对象,由引擎自动判定视野,基于对象的Head位置判断",
+        "remarks": [
+          "本接口不接受angleX与angleY参数，未指定fov时视野角度由引擎自动判定：起始对象为本地玩家时，按客户端相机实际FOV（含疾跑、拉弓、望远镜等修正）做屏幕边缘判定，超出屏幕边缘即不可见；远程玩家按引擎默认FOV近似；起始对象为其它实体时，采用minecraft:behavior.nearest_attackable_target的cansee判定机制（纯视线判定，无角度限制）。",
+          "与旧接口CanSee的差异：本接口不接受angleX与angleY参数，视野角度由引擎自动判定；玩家路径的俯仰与偏航均相对玩家自身视角（与CanSee的angleX/angleY口径一致），本地玩家按相机实际朝向与FOV判定；观察者为其它实体时为纯视线判定，无角度限制。指定fov时按该垂直FOV判定，本地玩家仍按相机朝向与实际宽高比做屏幕边缘判定。fov为180.0度时视野为玩家面前半球（玩家背后不可见），fov大于180.0度时按180.0度处理。",
+          "起始对象为其它实体时采用AI感知机制：仅做视线遮挡判定（onlySolid为False时液体也算遮挡），不检查目标隐身状态；旁观者模式的目标视为不可见。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/ditu.html#canseenew"
+      },
+      {
+        "name": "GetFreezeAnimation",
+        "side": "客户端",
+        "path": "client.component.modelCompClient.ModelComponentClient",
+        "doc_class_path": [
+          "模型/模型"
+        ],
+        "param": [
+          {
+            "param_name": "modelId",
+            "param_type": "int",
+            "param_comment": "要查询的modelId"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "True表示动画被冻结"
+        },
+        "desc": "获取模型动画是否被冻结",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/moxing.html#getfreezeanimation"
+      },
+      {
+        "name": "SetFreezeAnimation",
+        "side": "客户端",
+        "path": "client.component.modelCompClient.ModelComponentClient",
+        "doc_class_path": [
+          "模型/模型"
+        ],
+        "param": [
+          {
+            "param_name": "modelId",
+            "param_type": "int",
+            "param_comment": "要冻结动画的modelId"
+          },
+          {
+            "param_name": "freeze",
+            "param_type": "bool",
+            "param_comment": "True冻结动画，False解冻恢复"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "设置是否成功"
+        },
+        "desc": "冻结或解冻骨骼模型动画，冻结后模型保持当前姿态渲染，挂点更新与宿主移动跟随不受影响",
+        "remarks": [
+          "冻结仅停止动画计算，模型不消失，与SetModelEnable、SetNotRenderAtAll语义不同",
+          "纯客户端状态，不写存档、不同步服务端"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/moxing.html#setfreezeanimation"
+      },
+      {
+        "name": "GetClientVisualSmoothingState",
+        "side": "客户端",
+        "path": "client.component.physxCompClient.PhysxComponentClient",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "dict",
+          "return_comment": "旧EXE或无效对象返回None；有效但无接管记录时仅返回enabled=False和state=\"off\"；有接管记录时返回下述字段"
+        },
+        "desc": "查询自定义 PhysX 刚体在本客户端的视觉接管配置和按查询时刻计算的插值状态；不会开启平滑或推进回放",
+        "remarks": [
+          "返回字段： enabled：接管是否有效；state：linear为playing/holding，buffered为warming_up/interpolating/holding，失效为suspended。 renderMode：commonblock/skeleton（查询结果可以为commonblock，设置接口不能显式传该值）；geometryName、boneName：绑定名称；smoothPosition、smoothRotation：通道开关。 durationMs、positionDurationMs、snapDistance、smoothingMode、bufferDelayMs：当前配置，单位与SetClientVisualSmoothing一致；buffered下两个duration不决定回放进度，linear下bufferDelayMs不生效。 inputSource：native_move_quat，使用原生网络位置与压缩四元数；inputTimeSource：client_receive_time，使用客户端接收时间。 suspendReason：失效原因，空串表示未记录失效原因；bindingToken：本次接管的标识。 sampleCount：缓冲样本数；bufferState：warming_up/interpolating/holding/suspended，linear有效接管时为off；bufferAlpha：相邻样本间的插值比例。 playTimeFromNewestMs：回放时刻减去最新样本接收时刻，单位毫秒；负数表示回放时刻早于最新样本，正数表示已越过最新样本。无样本时为0；缓冲字段主要用于buffered模式。 displayPosition：按查询时刻求值的位置三元组，单位格；displayRotation：同一时刻的四元数(x,y,z,w)。这两个值不保证等于上一渲染帧实际消费的姿态，不能代替渲染采样日志。",
+          "不用于每帧轮询；Mod可在原有tick中低频检查失效并恢复旧路径。无自动重新开启。linear的holding表示追赶时长已结束；buffered的holding表示回放已到达或越过最新样本，两者均不表示关闭或失效。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#getclientvisualsmoothingstate"
+      },
+      {
+        "name": "GetPlayerSurfaceFriction",
+        "side": "客户端",
+        "path": "client.component.physxCompClient.PhysxComponentClient",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "tuple(bool,float,float)",
+          "return_comment": "(enabled, coefficient, maxStaticFrictionForce)，旧EXE或无效对象返回None"
+        },
+        "desc": "读取服务端自动同步到客户端的玩家表面联动配置",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#getplayersurfacefriction"
+      },
+      {
+        "name": "SetClientVisualSmoothing",
+        "side": "客户端",
+        "path": "client.component.physxCompClient.PhysxComponentClient",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [
+          {
+            "param_name": "enable",
+            "param_type": "bool",
+            "param_comment": "是否开启，默认False；关闭时可省略params，传入的params不会被读取"
+          },
+          {
+            "param_name": "params",
+            "param_type": "dict/None",
+            "param_comment": "开启平滑时必须传dict，按下述说明选择显示对象、算法和通道；关闭时可传None。每次开启调用均按完整配置处理，省略的可选项使用接口默认值，不继承上次调用的值"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "配置是否成功；旧EXE、不支持对象、资源未就绪或非法参数返回False，失败调用不覆盖已有配置"
+        },
+        "desc": "供自定义 PhysX 刚体使用。在本客户端开启或关闭该实体的视觉平滑，默认关闭，仅客户端可调用。只影响显示姿态，不改变刚体模拟、碰撞、逻辑位置或服务器同步频率；不会自动配置服务端SetRemoteVisualSync。",
+        "remarks": [
+          "显示对象参数： 不传renderMode：使用CommonBlock方块几何模式；不要显式传\"commonblock\"，当前绑定只接受省略该项或传\"skeleton\"。 geometryName：方块几何模式必填，Python 2 str；必须与客户端创建、挂载的几何体名称一致，并已挂载到本实体。 geometryOffset：方块几何模式必填，tuple(float,float,float)，单位格，表示几何体相对刚体原点的原始局部偏移，例如(0.0,-0.5,0.0)。传创建/挂载时的静态偏移，不传Python平滑每帧修正后的偏移；三分量必须有限。 renderMode=\"skeleton\"：使用骨骼模式，不接受geometryName/geometryOffset。 boneName：骨骼模式必填，非空Python 2 str，表示接管的船体骨骼名；当前阶段仅验证\"helm_pose\"。开启旋转平滑时该骨骼必须已出现在当前模型中；仅平滑位置时仍需传名称，但不检查骨骼是否存在。",
+          "算法、时长与通道参数： smoothingMode：Python 2 str，取\"linear\"或\"buffered\"，默认\"linear\"。 durationMs：linear模式的旋转追赶时长，单位毫秒，方块几何模式默认200.0，骨骼模式默认150.0；当前参数名为durationMs，不是rotationDurationMs。 positionDurationMs：linear模式的位置追赶时长，单位毫秒，两种显示模式均默认100.0。 linear在接受新目标时从当时显示姿态重新追赶；若没有新目标，分别在上述时长内到达位置/旋转目标后保持。时长不是服务器发包间隔，也不是固定回放多少毫秒以前的姿态；连续收包时显示仍可能滞后、切角。 bufferDelayMs：仅buffered模式可传，默认130.0毫秒；按客户端接收时间缓存原生姿态，在当前时刻减去该延迟的位置回放，并在相邻样本间插值。它不是服务器采样时间，也不读取Mod高精度姿态通道；样本不足时保持最早/最新样本，不外推，不能保证消除长时间缺包的停顿。当前实现按整数毫秒取播放延迟，小数部分舍去。 上述三个时长均接受有限int/long/float，不接受bool，范围[1,1000]毫秒。linear显式传bufferDelayMs返回False；buffered不使用durationMs/positionDurationMs决定回放进度，但显式传入仍会校验。 smoothPosition：bool，是否平滑位移；方块几何模式默认True，骨骼模式默认False。骨骼模式开启后仅替换实体显示位置，不改变实体/物理/网络位置。 smoothRotation：bool，是否平滑旋转，两种显示模式均默认True；骨骼模式作用于boneName指定的骨骼。关闭某通道后该通道使用原生运动，不会冻结。两个通道均False等效关闭接管，无需几何/骨骼绑定资源，仍先校验算法、通道及bufferDelayMs参数。 snapDistance：有限int/long/float，不接受bool，单位格，默认8.0，范围(0,1024]。新目标位置与当前插值位置的距离超过此值时，仅位置立即吸附，旋转继续插值；smoothPosition=False时该距离吸附不参与。两种算法均适用；引擎标记的传送会同时重置位置和旋转缓存。 开启时不接受未知key；字典key和字符串参数必须使用Python 2 str，不能直接传unicode。",
+          "接管范围与生命周期： 方块几何模式限单个rotateFirst=True的CommonBlock几何，不支持方块实体部件，也不支持船上已有乘员；骨骼模式允许船上有乘员（实验性放开，乘员与镜头未适配）。两种模式均不支持玩家、实体自身骑乘其他载具、本地自主模拟或另一姿态所有权；普通网络移动插值组件不影响启用。 资源就绪后再调用；成功后Mod应停止该对象旧Python平滑和已接管通道的旋转/offset写入，避免两套逻辑争用显示姿态。关闭不恢复启用前快照，Mod需自行恢复原有显示更新，切换可能跳变。刚体销毁、模型变更、资源重载或接管失效后需重新显式配置；不会自动重绑。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setclientvisualsmoothing"
+      },
+      {
+        "name": "GetClientEntityRenderVisible",
+        "side": "客户端",
+        "path": "client.system.clientSystem.ClientSystem",
+        "doc_class_path": [
+          "世界/实体管理"
+        ],
+        "param": [
+          {
+            "param_name": "entityId",
+            "param_type": "str",
+            "param_comment": "客户端实体Id"
+          }
+        ],
+        "return": {
+          "return_type": "bool或None",
+          "return_comment": "最近一帧渲染收集期是否可见：True可见，False不可见（超出渲染距离剔除范围或不在渲染候选内），None实体不存在或未在主线程调用"
+        },
+        "desc": "获取客户端实体在最近一帧渲染收集期的可见性",
+        "remarks": [
+          "该返回值是性能提示而非权威可见性状态：实体刚创建尚未经历一次渲染收集时返回值不代表真实状态，调用方不得据此销毁实体或改变逻辑行为，仅应用于跳过性能敏感的逐帧计算（例如逐帧姿态/挂点更新）",
+          "客户端实体存在约128格的距离剔除上限：超出该距离的实体无论是否在视锥内均不参与渲染，本接口返回False。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/shitiguanli.html#getcliententityrendervisible"
+      },
+      {
+        "name": "GetClientEntityRenderVisibleBulk",
+        "side": "客户端",
+        "path": "client.system.clientSystem.ClientSystem",
+        "doc_class_path": [
+          "世界/实体管理"
+        ],
+        "param": [
+          {
+            "param_name": "entityIds",
+            "param_type": "list(str)",
+            "param_comment": "客户端实体Id列表"
+          }
+        ],
+        "return": {
+          "return_type": "dict或None",
+          "return_comment": "键为实体Id、值为bool（True可见，False不可见）；不存在的实体Id不出现在返回dict中；None入参非序列、超上限或未在主线程调用"
+        },
+        "desc": "批量获取客户端实体在最近一帧渲染收集期的可见性",
+        "remarks": [
+          "该返回值是性能提示而非权威可见性状态，语义与GetClientEntityRenderVisible一致：实体刚创建尚未经历一次渲染收集时返回值不代表真实状态，调用方不得据此销毁实体或改变逻辑行为，仅应用于跳过性能敏感的逐帧计算",
+          "客户端实体存在约128格的距离剔除上限：超出该距离的实体无论是否在视锥内均不参与渲染，本接口返回False"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/shitiguanli.html#getcliententityrendervisiblebulk"
+      },
+      {
+        "name": "CanSeeNew",
+        "side": "服务端",
+        "path": "server.component.gameCompServer.GameComponentServer",
+        "doc_class_path": [
+          "世界/地图"
+        ],
+        "param": [
+          {
+            "param_name": "fromId",
+            "param_type": "str",
+            "param_comment": "起始对象ID"
+          },
+          {
+            "param_name": "targetId",
+            "param_type": "str",
+            "param_comment": "目标对象ID"
+          },
+          {
+            "param_name": "viewRange",
+            "param_type": "float",
+            "param_comment": "视野距离,默认值8.0"
+          },
+          {
+            "param_name": "onlySolid",
+            "param_type": "bool",
+            "param_comment": "只判断固体方块遮挡,默认True; False则液体方块也会遮挡(仅满格液源遮挡;流动水/岩浆、边缘斜坡流、垂直下落水柱不遮挡)"
+          },
+          {
+            "param_name": "fov",
+            "param_type": "float",
+            "param_comment": "玩家垂直视野FOV角度(度),不传(None)时按引擎默认垂直FOV 60度判定;仅起始对象为玩家时生效"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否可见"
+        },
+        "desc": "判断起始对象是否可看见目标对象,由引擎自动判定视野,基于对象的Head位置判断",
+        "remarks": [
+          "本接口不接受angleX与angleY参数，未指定fov时视野角度由引擎自动判定：起始对象为玩家时，超出其屏幕边缘即不可见；起始对象为其它实体时，采用minecraft:behavior.nearest_attackable_target的cansee判定机制（纯视线判定，无角度限制）。",
+          "与旧接口CanSee的差异：本接口不接受angleX与angleY参数，视野角度由引擎自动判定；玩家路径的俯仰与偏航均相对玩家自身视角（与CanSee的angleX/angleY口径一致）；观察者为其它实体时为纯视线判定，无角度限制。服务端无法获知客户端实际FOV与宽高比，未指定fov时玩家视野按引擎默认垂直FOV 60度、16:9宽高比近似（客户端接口对本地玩家按相机实际FOV判定）；指定fov时按该垂直FOV判定，水平角度按16:9宽高比换算。fov为180.0度时视野为玩家面前半球（玩家背后不可见），fov大于180.0度时按180.0度处理。",
+          "起始对象为其它实体时采用AI感知机制：仅做视线遮挡判定（onlySolid为False时液体也算遮挡），不检查目标隐身状态；旁观者模式的目标视为不可见。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/ditu.html#canseenew"
+      },
+      {
+        "name": "GetPlayerSurfaceFriction",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "tuple(bool,float,float)",
+          "return_comment": "(enabled, coefficient, maxStaticFrictionForce)，无效对象或旧EXE返回None"
+        },
+        "desc": "获取指定刚体的玩家联动配置",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#getplayersurfacefriction"
+      },
+      {
+        "name": "SetMassAndUpdateInertia",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [
+          {
+            "param_name": "mass",
+            "param_type": "float",
+            "param_comment": "目标总质量，必须为大于0的有限数"
+          },
+          {
+            "param_name": "massLocalPos",
+            "param_type": "tuple(float,float,float)或None",
+            "param_comment": "质心相对于刚体原点的局部位置，默认None，表示根据碰撞体自动计算质心"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否成功；参数无效、没有模拟碰撞体、计算失败或旧版引擎缺少该接口时返回False"
+        },
+        "desc": "设置自定义刚体的总质量，并根据模拟碰撞体的形状和分布重新计算质心与惯性张量",
+        "remarks": [
+          "仅统计参与模拟的碰撞体，忽略触发器等非模拟Shape。质量按碰撞体几何体积分布，不沿用AddBoxGeometry等接口设置的各Shape密度差异；调用会改变质心位置及质量空间的旋转方向。 与SetMass不同，本接口会同步更新惯性张量。需要指定质心时可传massLocalPos，惯性张量将围绕该质心计算；之后调用SetCMassLocalPose单独修改质心不会同步重算惯性张量。 后续添加或移除碰撞体会按Shape密度重新计算质量和惯性张量，可能覆盖本接口设置的总质量；如需保持目标质量，应在碰撞体调整完成后重新调用。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setmassandupdateinertia"
+      },
+      {
+        "name": "SetMaxStaticFrictionForce",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [
+          {
+            "param_name": "force",
+            "param_type": "float",
+            "param_comment": "最大静/滑动力N，有限非负数；0无额外带动力"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否成功；未开启或旧EXE返回False，不会隐式开启"
+        },
+        "desc": "修改已开启刚体的玩家联动力上限，按对应权威Pose样本同步生效",
+        "remarks": [
+          "参数切换清理该样本起的旧带动速度，保留碰撞几何与Pose编号历史，不重建刚体。 历史输入及回放使用各自样本的参数；水平Box合同内普通地面不施加摩擦带动，仍保留碰撞编号。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setmaxstaticfrictionforce"
+      },
+      {
+        "name": "SetPlayerSurfaceFriction",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "doc_class_path": [
+          "物理/刚体"
+        ],
+        "param": [
+          {
+            "param_name": "enabled",
+            "param_type": "bool",
+            "param_comment": "是否启用"
+          },
+          {
+            "param_name": "coefficient",
+            "param_type": "float",
+            "param_comment": "独立联动摩擦系数，有限非负数，不修改Shape材质"
+          },
+          {
+            "param_name": "maxStaticFrictionForce",
+            "param_type": "float",
+            "param_comment": "最大力，单位N，有限非负数；0不施加额外带动力"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否成功；旧EXE返回False"
+        },
+        "desc": "配置指定刚体的有限玩家表面联动，默认关闭，运行时配置不存档",
+        "remarks": [
+          "1格=1m，读取玩家默认代理的实际质量kg与场景重力m/s²， 实际力上限=min(maxStaticFrictionForce, coefficient mass abs(gravity.y))。 首版静/滑动共用上限，自主输入保留原版控制；起跳继承实际水平带动速度，空中不衰减。 碰撞裁剪继承速度；落回原平台衔接，落到普通地面或新平台结束继承；走离不主动继承。 禁用、几何/历史失效和异常状态释放惯性，不继承平台侧面法向推挤速度。 支持Box组合几何在运动范围限制内的水平/垂直平移及绕竖直轴旋转，不支持倾斜；要求默认玩家重力。 服务端配置自动同步；KINEMATIC平台为已验证场景，动态刚体的玩家携带与历史回放尚未通过验收，不保证生效。 回放限64帧且支撑几何不变；转盘及跨端场景仍需专项验收，需双端使用支持本接口的引擎。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setplayersurfacefriction"
+      },
+      {
+        "name": "SetRedstoneSourceStrength",
+        "side": "服务端",
+        "path": "server.component.redStoneCompServer.RedStoneComponentServer",
+        "doc_class_path": [
+          "方块/红石"
+        ],
+        "param": [
+          {
+            "param_name": "dimensionId",
+            "param_type": "int",
+            "param_comment": "目标维度"
+          },
+          {
+            "param_name": "pos",
+            "param_type": "tuple(float,float,float)",
+            "param_comment": "红石源方块坐标"
+          },
+          {
+            "param_name": "strength",
+            "param_type": "int",
+            "param_comment": "目标强度[0, 15]，越界返回False"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "设置是否成功。目标方块不是netease红石源方块、目标位置没有红石电路组件、维度未加载、强度越界，均返回False"
+        },
+        "desc": "设置指定维度某个netease红石源方块的红石输出强度。红石源方块指在方块定义json中添加了netease:redstone组件且type设为producer的自定义方块",
+        "remarks": [
+          "修改后的红石强度在下一红石tick才生效；方块被破坏后重新放置、区块卸载后重新加载、世界关闭后重新打开，强度都会恢复为json中netease:redstone组件配置的初始值",
+          "红石源的强度不受外部电路影响：旁边的拉杆、中继器等红石输入通电或断电，都不会改变源自身的强度（类似原版红石块恒定输出15），想要改变只能再次调用本接口",
+          "GetStrength读的坐标不同含义不同：传红石源方块坐标，读回的是本接口设置的强度；传红石线坐标，读回的是该处由周围电源共同决定的实际信号强度，会随外部红石输入变化",
+          "持久化：本接口的修改不会保存进存档，重新打开世界后失效。需要跨存档保持时，请用netease:block_entity组件配合CreateBlockEntityData接口把强度存进方块实体数据，并在ChunkLoadedServerEvent事件回调中重新调用本接口恢复"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/hongshi.html#setredstonesourcestrength"
+      }
+    ],
+    "removed": [
+      {
+        "name": "AddButton",
+        "side": "通用",
+        "path": "ModAPI:AddButton",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "name",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "buttonText",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": ""
+          },
+          {
+            "param_name": "priority",
+            "param_type": "int或None",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#addbutton"
+      },
+      {
+        "name": "AddDropDown",
+        "side": "通用",
+        "path": "ModAPI:AddDropDown",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "name",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "options",
+            "param_type": "list[str]",
+            "param_comment": ""
+          },
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": ""
+          },
+          {
+            "param_name": "priority",
+            "param_type": "int或None",
+            "param_comment": ""
+          },
+          {
+            "param_name": "default",
+            "param_type": "str或None",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#adddropdown"
+      },
+      {
+        "name": "AddInput",
+        "side": "通用",
+        "path": "ModAPI:AddInput",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "name",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": ""
+          },
+          {
+            "param_name": "priority",
+            "param_type": "int或None",
+            "param_comment": ""
+          },
+          {
+            "param_name": "default",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#addinput"
+      },
+      {
+        "name": "AddSlider",
+        "side": "通用",
+        "path": "ModAPI:AddSlider",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "name",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "step",
+            "param_type": "int",
+            "param_comment": ""
+          },
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": ""
+          },
+          {
+            "param_name": "priority",
+            "param_type": "int或None",
+            "param_comment": ""
+          },
+          {
+            "param_name": "default",
+            "param_type": "int",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#addslider"
+      },
+      {
+        "name": "AddText",
+        "side": "通用",
+        "path": "ModAPI:AddText",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "name",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "priority",
+            "param_type": "int或None",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#addtext"
+      },
+      {
+        "name": "AddToggle",
+        "side": "通用",
+        "path": "ModAPI:AddToggle",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "name",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": ""
+          },
+          {
+            "param_name": "priority",
+            "param_type": "int或None",
+            "param_comment": ""
+          },
+          {
+            "param_name": "default",
+            "param_type": "bool",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#addtoggle"
+      },
+      {
+        "name": "Clear",
+        "side": "通用",
+        "path": "ModAPI:Clear",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#clear"
+      },
+      {
+        "name": "GetAutoPriority",
+        "side": "通用",
+        "path": "ModAPI:GetAutoPriority",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getautopriority"
+      },
+      {
+        "name": "GetButtonText",
+        "side": "通用",
+        "path": "ModAPI:GetButtonText",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getbuttontext"
+      },
+      {
+        "name": "GetDropDownDefault",
+        "side": "通用",
+        "path": "ModAPI:GetDropDownDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getdropdowndefault"
+      },
+      {
+        "name": "GetDropDownValue",
+        "side": "通用",
+        "path": "ModAPI:GetDropDownValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getdropdownvalue"
+      },
+      {
+        "name": "GetFormatData",
+        "side": "通用",
+        "path": "ModAPI:GetFormatData",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getformatdata"
+      },
+      {
+        "name": "GetInputDefault",
+        "side": "通用",
+        "path": "ModAPI:GetInputDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getinputdefault"
+      },
+      {
+        "name": "GetInputValue",
+        "side": "通用",
+        "path": "ModAPI:GetInputValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getinputvalue"
+      },
+      {
+        "name": "GetModId",
+        "side": "通用",
+        "path": "ModAPI:GetModId",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getmodid"
+      },
+      {
+        "name": "GetSettingsControl",
+        "side": "通用",
+        "path": "ModAPI:GetSettingsControl",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getsettingscontrol"
+      },
+      {
+        "name": "GetSliderDefault",
+        "side": "通用",
+        "path": "ModAPI:GetSliderDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getsliderdefault"
+      },
+      {
+        "name": "GetSliderValue",
+        "side": "通用",
+        "path": "ModAPI:GetSliderValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#getslidervalue"
+      },
+      {
+        "name": "GetText",
+        "side": "通用",
+        "path": "ModAPI:GetText",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#gettext"
+      },
+      {
+        "name": "GetToggleDefault",
+        "side": "通用",
+        "path": "ModAPI:GetToggleDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#gettoggledefault"
+      },
+      {
+        "name": "GetToggleValue",
+        "side": "通用",
+        "path": "ModAPI:GetToggleValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#gettogglevalue"
+      },
+      {
+        "name": "SetButtonText",
+        "side": "通用",
+        "path": "ModAPI:SetButtonText",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setbuttontext"
+      },
+      {
+        "name": "SetDropDownDefault",
+        "side": "通用",
+        "path": "ModAPI:SetDropDownDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "option",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setdropdowndefault"
+      },
+      {
+        "name": "SetDropDownValue",
+        "side": "通用",
+        "path": "ModAPI:SetDropDownValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setdropdownvalue"
+      },
+      {
+        "name": "SetInputDefault",
+        "side": "通用",
+        "path": "ModAPI:SetInputDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setinputdefault"
+      },
+      {
+        "name": "SetInputValue",
+        "side": "通用",
+        "path": "ModAPI:SetInputValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setinputvalue"
+      },
+      {
+        "name": "SetLockSettingComp",
+        "side": "通用",
+        "path": "ModAPI:SetLockSettingComp",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "islocked",
+            "param_type": "bool",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setlocksettingcomp"
+      },
+      {
+        "name": "SetSliderDefault",
+        "side": "通用",
+        "path": "ModAPI:SetSliderDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "int",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setsliderdefault"
+      },
+      {
+        "name": "SetSliderValue",
+        "side": "通用",
+        "path": "ModAPI:SetSliderValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "int",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#setslidervalue"
+      },
+      {
+        "name": "SetText",
+        "side": "通用",
+        "path": "ModAPI:SetText",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "str",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#settext"
+      },
+      {
+        "name": "SetToggleDefault",
+        "side": "通用",
+        "path": "ModAPI:SetToggleDefault",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "bool",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#settoggledefault"
+      },
+      {
+        "name": "SetToggleValue",
+        "side": "通用",
+        "path": "ModAPI:SetToggleValue",
+        "doc_class_path": [
+          "自定义UI/通用设置"
+        ],
+        "param": [
+          {
+            "param_name": "key",
+            "param_type": "str",
+            "param_comment": ""
+          },
+          {
+            "param_name": "value",
+            "param_type": "bool",
+            "param_comment": ""
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": ""
+        },
+        "desc": "",
+        "remarks": [],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/zidingyi-ui/tongyongshezhi.html#settogglevalue"
+      },
+      {
+        "name": "BroadcastToRooms",
+        "side": "服务端",
+        "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+        "doc_class_path": [
+          "联机大厅/联机大厅"
+        ],
+        "param": [
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": "结果回调函数，接收一个dict参数，格式见备注"
+          },
+          {
+            "param_name": "roomIds",
+            "param_type": "list(int)",
+            "param_comment": "目标房间id列表（支持tuple），长度1~50"
+          },
+          {
+            "param_name": "message",
+            "param_type": "any",
+            "param_comment": "消息内容，支持非空str或除None外的JSON可序列化类型（dict/list/int/float/bool），UTF-8编码后长度不超过8192字节"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否已发起请求；非联机大厅、参数非法或触发单房间频率限制时返回False"
+        },
+        "desc": "向同一作品下的指定目标房间列表异步广播跨房间消息。非联机大厅时返回False",
+        "remarks": [
+          "roomIds会自动去重，若包含当前房间自身会自动忽略（不计入invalidRoomIds）；message传入dict/list/int/float/bool时会自动序列化为JSON字符串发送",
+          "非联机大厅、参数非法或触发单房间频率限制时接口返回False，若callback可调用，仍会异步触发callback返回具体失败原因",
+          "callback接收一个dict参数，格式如下： 字段 类型 说明 success bool 请求是否成功受理（仅代表已接收投递请求，不代表目标房间已收到消息） reason str 成功时为\"\"；失败时为\"param_limit\"（参数超限或非法）、\"rate_limit\"（调用过于频繁）、\"sensitive_word\"（消息含敏感词）、\"service_unavailable\"（服务暂不可用）、\"not_lobby\"（非联机大厅）之一 message str 结果提示信息 data dict/None 成功时为受理结果字典（结构见下方），失败时为None data字典结构如下： python\n```\n{\n    \"acceptedCount\": int,         # 已校验通过并受理投递的有效目标房间数\n    \"invalidRoomIds\": list(int)   # 无效的目标房间id列表（房间不存在、已关闭、非本作品或房间内无玩家）\n}\n```",
+          "目标房间可通过监听服务端事件 CrossRoomMessageEvent 接收消息；跨房间消息为异步尽力投递，不保证必达、到达顺序及不重复，对幂等敏感的逻辑需自行去重",
+          "调用频率限制：单个房间调用间隔至少1秒；同一作品所有联机大厅房间的总请求频率上限为每秒10次"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/lianjidating.html#broadcasttorooms"
+      },
+      {
+        "name": "GetOnlineRoomList",
+        "side": "服务端",
+        "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+        "doc_class_path": [
+          "联机大厅/联机大厅"
+        ],
+        "param": [
+          {
+            "param_name": "callback",
+            "param_type": "function",
+            "param_comment": "结果回调函数，接收一个dict参数，格式见备注"
+          },
+          {
+            "param_name": "offset",
+            "param_type": "int",
+            "param_comment": "分页起始偏移（非负整数），默认0；翻页时传入上一次返回的nextOffset"
+          },
+          {
+            "param_name": "length",
+            "param_type": "int",
+            "param_comment": "期望返回的房间条数，范围1~50，默认50"
+          },
+          {
+            "param_name": "filter",
+            "param_type": "dict/None",
+            "param_comment": "元数据精确过滤条件（多条件为AND关系），默认None"
+          }
+        ],
+        "return": {
+          "return_type": "bool",
+          "return_comment": "是否已发起请求；非联机大厅、参数非法或触发单房间频率限制时返回False"
+        },
+        "desc": "分页查询同一作品下的在线房间列表，支持按房间元数据精确过滤。非联机大厅时返回False",
+        "remarks": [
+          "filter最多包含5个键值对：key须为1~64字节的非空字符串；value须为JSON可序列化类型且序列化后不超过4096字节（中文字符按Unicode转义计算，每个汉字占6字节）",
+          "非联机大厅、参数非法或触发单房间频率限制时接口返回False，若callback可调用，仍会异步触发callback返回具体失败原因",
+          "callback接收一个dict参数，格式如下： 字段 类型 说明 success bool 请求是否成功（无匹配房间时仍为True，rooms为空列表） reason str 成功时为\"\"；失败时为\"param_limit\"（参数超限或非法）、\"rate_limit\"（调用过于频繁）、\"service_unavailable\"（服务暂不可用）、\"not_lobby\"（非联机大厅）之一 message str 结果提示信息 data dict/None 成功时为分页结果字典（结构见下方），失败时为None data字典结构如下： python\n```\n{\n    \"snapshotTime\": int,  # 快照生成时间戳（Unix秒）\n    \"nextOffset\": int,    # 下一页起始偏移\n    \"hasMore\": bool,      # 后续是否仍有未返回或未扫描的房间\n    \"rooms\": [\n        {\n            \"roomId\": int,       # 房间id\n            \"playerCount\": int,  # 房间当前人数\n            \"maxPlayers\": int,   # 房间最大人数上限\n            \"meta\": dict         # 房间元数据字典 {key: value}\n        },\n        ...\n    ]\n}\n```",
+          "在线房间列表约有10秒快照缓存延迟。带filter查询时单次最多向后扫描1000个在线房间，若当次返回条数少于length但hasMore为True，可传入nextOffset继续翻页",
+          "调用频率限制：单个房间调用间隔至少1秒；同一作品所有联机大厅房间的总请求频率上限为每秒50次"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/jiekou/lianjidating.html#getonlineroomlist"
+      }
+    ],
+    "changed": [
+      {
+        "name": "PlayCustomMusic",
+        "side": "客户端",
+        "path": "client.component.audioCustomCompClient.AudioCustomComponentClient",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/yinxiao.html#playcustommusic",
+        "before": {
+          "name": "PlayCustomMusic",
+          "side": "客户端",
+          "path": "client.component.audioCustomCompClient.AudioCustomComponentClient",
+          "doc_class_path": [
+            "音效/音效"
+          ],
+          "param": [
+            {
+              "param_name": "name",
+              "param_type": "str",
+              "param_comment": "音效名称"
+            },
+            {
+              "param_name": "pos",
+              "param_type": "tuple(float,float,float)",
+              "param_comment": "播放位置"
+            },
+            {
+              "param_name": "volume",
+              "param_type": "float",
+              "param_comment": "音量倍率，范围0-1，与json中的volume乘算后为游戏中实际播放的音量大小"
+            },
+            {
+              "param_name": "pitch",
+              "param_type": "float",
+              "param_comment": "播放速度，范围0-256，1表示原速，可以从json文件里进行修改"
+            },
+            {
+              "param_name": "loop",
+              "param_type": "bool",
+              "param_comment": "是否循环播放"
+            },
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "绑定的实体id，默认为None，若有绑定的实体，则pos参数为相对于实体的坐标"
+            }
+          ],
+          "return": {
+            "return_type": "str",
+            "return_comment": "音乐播放id，可用于控制音乐的停止和循环"
+          },
+          "desc": "播放场景音效，包括原版音效及自定义音效",
+          "remarks": [
+            "当播放音乐错误时，将返回相应的错误id 错误 错误描述 -1 无法在服务端播放音效 -2 播放位置错误 -3 已有同名背景音乐正在播放 -4 播放失败 -5 绑定实体不存在 -6 位置距离本地玩家距离大于16格，跳过音效播放 （绑定实体的音效不受此限制）",
+            "当背景音乐在播放的时候，请不要播放同名的场景音效",
+            "针对比较大的音乐，请将load_on_low_memory和stream设为true。但使用stream的音频无法同时播放两个音效实例，多次调用的效果是从头播放音频（不使用stream的音频，多次调用会同时播放多个）",
+            "该接口触发 PlaySoundClientEvent",
+            "与示例对应的sound_definitions.json配置： json\n```\n{\n  \"sound001\": {\n    \"min_distance\": 0,\n    \"max_distance\": 20.0,\n    \"sounds\": [\n      {\n        \"name\": \"sounds/testaudio/largeBlast1\",\n        \"load_on_low_memory\": true,\n        \"stream\": true,\n        \"pitch\": 1,\n        \"volume\": 1\n      }\n    ]\n  }\n}\n```"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/yinxiao.html#playcustommusic"
+        },
+        "after": {
+          "name": "PlayCustomMusic",
+          "side": "客户端",
+          "path": "client.component.audioCustomCompClient.AudioCustomComponentClient",
+          "doc_class_path": [
+            "音效/音效"
+          ],
+          "param": [
+            {
+              "param_name": "name",
+              "param_type": "str",
+              "param_comment": "音效名称"
+            },
+            {
+              "param_name": "pos",
+              "param_type": "tuple(float,float,float)",
+              "param_comment": "播放位置"
+            },
+            {
+              "param_name": "volume",
+              "param_type": "float",
+              "param_comment": "音量倍率，范围0-1，与json中的volume乘算后为游戏中实际播放的音量大小"
+            },
+            {
+              "param_name": "pitch",
+              "param_type": "float",
+              "param_comment": "播放速度，范围0-256，1表示原速，可以从json文件里进行修改"
+            },
+            {
+              "param_name": "loop",
+              "param_type": "bool",
+              "param_comment": "是否循环播放"
+            },
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "绑定的实体id，默认为None，若有绑定的实体，则pos参数为相对于实体的坐标"
+            },
+            {
+              "param_name": "fadeIn",
+              "param_type": "float",
+              "param_comment": "3.11新增，可选参数。每轮开始时的渐入时间，单位秒，默认0.0表示直接按目标音量播放"
+            },
+            {
+              "param_name": "fadeOut",
+              "param_type": "float",
+              "param_comment": "3.11新增，可选参数。每轮结束前的渐出时间，单位秒，默认0.0表示播放结束后立即销毁；主动提前停止仍使用StopCustomMusic或StopCustomMusicById的fadeOutTime参数"
+            },
+            {
+              "param_name": "loopFadeCount",
+              "param_type": "int",
+              "param_comment": "3.11新增，可选参数。执行渐入渐出的播放轮数，默认0表示每轮都执行；正整数N表示仅前N轮执行，之后正常循环；1表示仅第一轮执行。非循环播放只执行一轮"
+            }
+          ],
+          "return": {
+            "return_type": "str",
+            "return_comment": "音乐播放id，可用于控制音乐的停止和循环"
+          },
+          "desc": "播放场景音效，包括原版音效及自定义音效",
+          "remarks": [
+            "当播放音乐错误时，将返回相应的错误id 错误 错误描述 -1 无法在服务端播放音效 -2 播放位置错误 -3 已有同名背景音乐正在播放 -4 播放失败 -5 绑定实体不存在 -6 位置距离本地玩家距离大于16格，跳过音效播放 （绑定实体的音效不受此限制）",
+            "当背景音乐在播放的时候，请不要播放同名的场景音效",
+            "针对比较大的音乐，请将load_on_low_memory和stream设为true。但使用stream的音频无法同时播放两个音效实例，多次调用的效果是从头播放音频（不使用stream的音频，多次调用会同时播放多个）",
+            "该接口触发 PlaySoundClientEvent",
+            "fadeIn和fadeOut必须为有限非负数，loopFadeCount必须是0到2147483647的整数，布尔值按0或1处理。类型不符时抛出TypeError，整数超出原生参数范围时抛出OverflowError。启用渐变需要正数且有限的播放速度，并要求音频长度可读取。非法渐变值或无效速度返回播放失败id。首次异步加载返回的id表示请求已受理，加载或创建音效失败后该id将失效。渐入与渐出总时长超过该轮实际播放时长时，按比例缩短以避免重叠",
+            "渐变时间按每轮起播时的音频长度和播放速度安排，跳转进度或暂停、恢复后暂不重新安排渐变时间",
+            "与示例对应的sound_definitions.json配置： json\n```\n{\n  \"sound001\": {\n    \"min_distance\": 0,\n    \"max_distance\": 20.0,\n    \"sounds\": [\n      {\n        \"name\": \"sounds/testaudio/largeBlast1\",\n        \"load_on_low_memory\": true,\n        \"stream\": true,\n        \"pitch\": 1,\n        \"volume\": 1\n      }\n    ]\n  }\n}\n```"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/yinxiao.html#playcustommusic"
+        }
+      },
+      {
+        "name": "CanSee",
+        "side": "客户端",
+        "path": "client.component.gameCompClient.GameComponentClient",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/ditu.html#cansee",
+        "before": {
+          "name": "CanSee",
+          "side": "客户端",
+          "path": "client.component.gameCompClient.GameComponentClient",
+          "doc_class_path": [
+            "世界/地图"
+          ],
+          "param": [
+            {
+              "param_name": "fromId",
+              "param_type": "str",
+              "param_comment": "起始对象ID"
+            },
+            {
+              "param_name": "targetId",
+              "param_type": "str",
+              "param_comment": "目标对象ID"
+            },
+            {
+              "param_name": "viewRange",
+              "param_type": "float",
+              "param_comment": "视野距离,默认值8.0"
+            },
+            {
+              "param_name": "onlySolid",
+              "param_type": "bool",
+              "param_comment": "只判断固体方块遮挡,默认True; False则液体方块也会遮挡"
+            },
+            {
+              "param_name": "angleX",
+              "param_type": "float",
+              "param_comment": "视野X轴角度,默认值180.0度"
+            },
+            {
+              "param_name": "angleY",
+              "param_type": "float",
+              "param_comment": "视野Y轴角度,默认值180.0度"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否可见"
+          },
+          "desc": "判断起始对象是否可看见目标对象,基于对象的Head位置判断",
+          "remarks": [
+            "angleX表示上下角度的范围值，angleY是左右角度的范围值。",
+            "angleX的判断依据是fromId和targetId的坐标向量与水平面的夹角，与fromId的GetoRot()接口的rotY值无关。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/shijie/ditu.html#cansee"
+        },
+        "after": {
+          "name": "CanSee",
+          "side": "客户端",
+          "path": "client.component.gameCompClient.GameComponentClient",
+          "doc_class_path": [
+            "世界/地图"
+          ],
+          "param": [
+            {
+              "param_name": "fromId",
+              "param_type": "str",
+              "param_comment": "起始对象ID"
+            },
+            {
+              "param_name": "targetId",
+              "param_type": "str",
+              "param_comment": "目标对象ID"
+            },
+            {
+              "param_name": "viewRange",
+              "param_type": "float",
+              "param_comment": "视野距离,默认值8.0"
+            },
+            {
+              "param_name": "onlySolid",
+              "param_type": "bool",
+              "param_comment": "只判断固体方块遮挡,默认True; False则液体方块也会遮挡(仅满格液源遮挡;流动水/岩浆、边缘斜坡流、垂直下落水柱不遮挡)"
+            },
+            {
+              "param_name": "angleX",
+              "param_type": "float",
+              "param_comment": "视野X轴角度(垂直方向,相对起始对象自身俯仰),默认值180.0度"
+            },
+            {
+              "param_name": "angleY",
+              "param_type": "float",
+              "param_comment": "视野Y轴角度,默认值180.0度"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否可见"
+          },
+          "desc": "判断起始对象是否可看见目标对象,基于对象的Head位置判断",
+          "remarks": [
+            "angleX表示上下角度的范围值，angleY是左右角度的范围值。",
+            "angleX的判断依据是fromId和targetId的坐标向量与fromId视角方向的垂直夹角（即坐标向量的俯角减去fromId的GetRot()接口返回的上下角度rotX，向上为负、向下为正），fromId俯仰为0时与旧版本（相对水平面）判定一致。默认值180.0度即俯仰方向上下各90度，大于等于360.0度时不限制垂直角度。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/ditu.html#cansee"
+        }
+      },
+      {
+        "name": "ResetSkin",
+        "side": "客户端",
+        "path": "client.component.modelCompClient.ModelComponentClient",
+        "changed_fields": [
+          "param",
+          "desc"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wanjia/xuanran.html#resetskin",
+        "before": {
+          "name": "ResetSkin",
+          "side": "客户端",
+          "path": "client.component.modelCompClient.ModelComponentClient",
+          "doc_class_path": [
+            "玩家/渲染"
+          ],
+          "param": [
+            {
+              "param_name": "isSteve",
+              "param_type": "bool",
+              "param_comment": "是否还原成Steve默认皮肤, 默认为True。当isSteve为False时，则还原成资源中心中购买并穿戴的皮肤"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "设置是否成功"
+          },
+          "desc": "还原默认皮肤",
+          "remarks": [
+            "还原后，对玩家使用过的actorRender组件接口（如 AddPlayerRenderController 依然生效）"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wanjia/xuanran.html#resetskin"
+        },
+        "after": {
+          "name": "ResetSkin",
+          "side": "客户端",
+          "path": "client.component.modelCompClient.ModelComponentClient",
+          "doc_class_path": [
+            "玩家/渲染"
+          ],
+          "param": [
+            {
+              "param_name": "isSteve",
+              "param_type": "bool",
+              "param_comment": "是否还原成Steve默认皮肤, 默认为True。当isSteve为True时，切回原生Steve并移除官方皮肤专属挂件；当isSteve为False时，则恢复资源中心中购买并穿戴的皮肤及专属挂件"
+            },
+            {
+              "param_name": "immediateRefresh",
+              "param_type": "bool",
+              "param_comment": "是否立即切换玩家渲染器, 默认为True（仅isSteve为True时生效）。设为False时将延迟至后续调用RebuildPlayerRender时一并刷新渲染器，用于消除变身过程中的Steve中间帧闪烁"
+            },
+            {
+              "param_name": "lockDressingRoom",
+              "param_type": "bool",
+              "param_comment": "是否锁定局内更衣室入口, 默认为False（仅对本地玩家且isSteve为True期间生效）。设为True时禁止打开局内更衣室；设为False时允许进入更衣室，变身期间更换的官方皮肤将在调用ResetSkin(False)恢复后生效；调用ResetSkin(False)时自动解除锁定"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "设置是否成功"
+          },
+          "desc": "还原默认皮肤或恢复玩家穿戴的官方皮肤",
+          "remarks": [
+            "还原后，对玩家使用过的actorRender组件接口（如 AddPlayerRenderController 依然生效）",
+            "本接口仅控制官方皮肤及其专属挂件，不影响脚印、法阵、武器、坐骑、普通护甲、手持物及模组自定义attachable"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wanjia/xuanran.html#resetskin"
+        }
+      },
+      {
+        "name": "GetBlockAuxValueFromStates",
+        "side": "服务端",
+        "path": "server.component.blockStateCompServer.BlockStateComponentServer",
+        "changed_fields": [
+          "return"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockauxvaluefromstates",
+        "before": {
+          "name": "GetBlockAuxValueFromStates",
+          "side": "服务端",
+          "path": "server.component.blockStateCompServer.BlockStateComponentServer",
+          "doc_class_path": [
+            "方块/方块状态与附加值"
+          ],
+          "param": [
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块名称"
+            },
+            {
+              "param_name": "states",
+              "param_type": "dict",
+              "param_comment": "方块状态"
+            }
+          ],
+          "return": {
+            "return_type": "int",
+            "return_comment": "方块附加值AuxValue，异常时为-1"
+          },
+          "desc": "根据方块名称和 方块状态 获取方块附加值AuxValue",
+          "remarks": [
+            "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含\"color\"的方块状态。因此无法使用\"color\"状态进行查询获取附加值。",
+            "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockauxvaluefromstates"
+        },
+        "after": {
+          "name": "GetBlockAuxValueFromStates",
+          "side": "服务端",
+          "path": "server.component.blockStateCompServer.BlockStateComponentServer",
+          "doc_class_path": [
+            "方块/方块状态与附加值"
+          ],
+          "param": [
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块名称"
+            },
+            {
+              "param_name": "states",
+              "param_type": "dict",
+              "param_comment": "方块状态"
+            }
+          ],
+          "return": {
+            "return_type": "int",
+            "return_comment": "方块附加值AuxValue，仅在方块名不存在、states非字典、已有state的值类型不匹配等异常情况下返回-1"
+          },
+          "desc": "根据方块名称和 方块状态 获取方块附加值AuxValue",
+          "remarks": [
+            "本接口为容错设计：states中不存在的state名或非法state值不会导致返回-1，而是被静默忽略，返回应用其余合法state后匹配到的aux（全部非法时回退为方块默认状态的aux，通常为0），因此无法用返回值-1判断states是否全部合法，建议配合GetBlockStatesFromAuxValue回读校验结果",
+            "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含\"color\"的方块状态。对这类方块传入\"color\"等已失效的状态不会返回-1，而是被静默忽略并回退为默认状态的附加值（通常为0，行为同上方容错说明）。",
+            "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockauxvaluefromstates"
+        }
+      },
+      {
+        "name": "GetBlockStatesFromAuxValue",
+        "side": "服务端",
+        "path": "server.component.blockStateCompServer.BlockStateComponentServer",
+        "changed_fields": [
+          "return"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockstatesfromauxvalue",
+        "before": {
+          "name": "GetBlockStatesFromAuxValue",
+          "side": "服务端",
+          "path": "server.component.blockStateCompServer.BlockStateComponentServer",
+          "doc_class_path": [
+            "方块/方块状态与附加值"
+          ],
+          "param": [
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块名称"
+            },
+            {
+              "param_name": "auxValue",
+              "param_type": "int",
+              "param_comment": "方块附加值AuxValue"
+            }
+          ],
+          "return": {
+            "return_type": "dict",
+            "return_comment": "方块状态，异常时为None"
+          },
+          "desc": "根据方块名称和方块附加值AuxValue获取 方块状态",
+          "remarks": [
+            "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含”color\"的方块状态。因此查询橙色羊毛时会返回空的状态。",
+            "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块",
+            "特殊值和方块状态的对应关系见 微软文档"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockstatesfromauxvalue"
+        },
+        "after": {
+          "name": "GetBlockStatesFromAuxValue",
+          "side": "服务端",
+          "path": "server.component.blockStateCompServer.BlockStateComponentServer",
+          "doc_class_path": [
+            "方块/方块状态与附加值"
+          ],
+          "param": [
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块名称"
+            },
+            {
+              "param_name": "auxValue",
+              "param_type": "int",
+              "param_comment": "方块附加值AuxValue"
+            }
+          ],
+          "return": {
+            "return_type": "dict",
+            "return_comment": "方块状态，仅在方块名不存在等异常情况下返回None"
+          },
+          "desc": "根据方块名称和方块附加值AuxValue获取 方块状态",
+          "remarks": [
+            "本接口为容错设计：auxValue非法（如-1或超出该方块aux取值范围）时不报错，而是回退为该方块默认状态（aux为0）对应的方块状态，请自行校验入参合法性",
+            "基岩版1.19更新后，部分包含多个种类的方块（例如，羊毛类，珊瑚类，栅栏类等类型的方块）被拆分成单独的方块identifier及方块附加值，因此原来的方块附加值及方块状态不再适用。请注意尽量使用新的方块identifier，被拆分出来的这些单独的方块可能不会包含任何方块状态，例如橙色羊毛（minecraft:orange_wool）不会包含”color\"的方块状态。因此查询橙色羊毛时会返回空的状态。",
+            "截止至基岩版1.20.10，被拆分的方块种类包含： 羊毛类方块。根据羊毛颜色拆分成独立方块 原木类方块。根据原木种类拆分成独立方块 栅栏类方块。根据栅栏种类拆分成独立方块 珊瑚类方块。根据珊瑚颜色拆分成独立方块 地毯类方块。根据地毯颜色拆分成独立方块 潜影盒类方块。根据潜影盒颜色拆分成独立方块 混凝土类方块。根据混凝土颜色拆分成独立方块",
+            "特殊值和方块状态的对应关系见 微软文档"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/fangkuai/fangkuaizhuangtaiyufujiazhi.html#getblockstatesfromauxvalue"
+        }
+      },
+      {
+        "name": "CanSee",
+        "side": "服务端",
+        "path": "server.component.gameCompServer.GameComponentServer",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/ditu.html#cansee",
+        "before": {
+          "name": "CanSee",
+          "side": "服务端",
+          "path": "server.component.gameCompServer.GameComponentServer",
+          "doc_class_path": [
+            "世界/地图"
+          ],
+          "param": [
+            {
+              "param_name": "fromId",
+              "param_type": "str",
+              "param_comment": "起始对象ID"
+            },
+            {
+              "param_name": "targetId",
+              "param_type": "str",
+              "param_comment": "目标对象ID"
+            },
+            {
+              "param_name": "viewRange",
+              "param_type": "float",
+              "param_comment": "视野距离,默认值8.0"
+            },
+            {
+              "param_name": "onlySolid",
+              "param_type": "bool",
+              "param_comment": "只判断固体方块遮挡,默认True; False则液体方块也会遮挡"
+            },
+            {
+              "param_name": "angleX",
+              "param_type": "float",
+              "param_comment": "视野X轴角度,默认值180.0度"
+            },
+            {
+              "param_name": "angleY",
+              "param_type": "float",
+              "param_comment": "视野Y轴角度,默认值180.0度"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否可见"
+          },
+          "desc": "判断起始对象是否可看见目标对象,基于对象的Head位置判断",
+          "remarks": [
+            "angleX表示上下角度的范围值，angleY是左右角度的范围值。",
+            "angleX的判断依据是fromId和targetId的坐标向量与水平面的夹角，与fromId的GetoRot()接口的rotY值无关。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/shijie/ditu.html#cansee"
+        },
+        "after": {
+          "name": "CanSee",
+          "side": "服务端",
+          "path": "server.component.gameCompServer.GameComponentServer",
+          "doc_class_path": [
+            "世界/地图"
+          ],
+          "param": [
+            {
+              "param_name": "fromId",
+              "param_type": "str",
+              "param_comment": "起始对象ID"
+            },
+            {
+              "param_name": "targetId",
+              "param_type": "str",
+              "param_comment": "目标对象ID"
+            },
+            {
+              "param_name": "viewRange",
+              "param_type": "float",
+              "param_comment": "视野距离,默认值8.0"
+            },
+            {
+              "param_name": "onlySolid",
+              "param_type": "bool",
+              "param_comment": "只判断固体方块遮挡,默认True; False则液体方块也会遮挡(仅满格液源遮挡;流动水/岩浆、边缘斜坡流、垂直下落水柱不遮挡)"
+            },
+            {
+              "param_name": "angleX",
+              "param_type": "float",
+              "param_comment": "视野X轴角度(垂直方向,相对起始对象自身俯仰),默认值180.0度"
+            },
+            {
+              "param_name": "angleY",
+              "param_type": "float",
+              "param_comment": "视野Y轴角度,默认值180.0度"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否可见"
+          },
+          "desc": "判断起始对象是否可看见目标对象,基于对象的Head位置判断",
+          "remarks": [
+            "angleX表示上下角度的范围值，angleY是左右角度的范围值。",
+            "angleX的判断依据是fromId和targetId的坐标向量与fromId视角方向的垂直夹角（即坐标向量的俯角减去fromId的GetRot()接口返回的上下角度rotX，向上为负、向下为正），fromId俯仰为0时与旧版本（相对水平面）判定一致。默认值180.0度即俯仰方向上下各90度，大于等于360.0度时不限制垂直角度。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/shijie/ditu.html#cansee"
+        }
+      },
+      {
+        "name": "GetPlayerRoomId",
+        "side": "服务端",
+        "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+        "changed_fields": [
+          "param",
+          "return",
+          "desc"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/lianjidating.html#getplayerroomid",
+        "before": {
+          "name": "GetPlayerRoomId",
+          "side": "服务端",
+          "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+          "doc_class_path": [
+            "联机大厅/联机大厅"
+          ],
+          "param": [
+            {
+              "param_name": "callback",
+              "param_type": "function/None",
+              "param_comment": "回调函数（仅使用resultCallback时可传None），参数为玩家所在房间id(int)，玩家不在线、不在本作品房间内或请求失败时为None"
+            },
+            {
+              "param_name": "uid",
+              "param_type": "int",
+              "param_comment": "玩家uid"
+            },
+            {
+              "param_name": "resultCallback",
+              "param_type": "function/None",
+              "param_comment": "带失败原因的结果回调函数，默认为None；传入时不影响callback触发"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否已发起请求，非联机大厅或参数非法时返回False"
+          },
+          "desc": "异步获取同作品内指定uid玩家所在的房间id。非联机大厅时返回False",
+          "remarks": [
+            "当玩家进入房间（此时玩家不一定已经进入游戏世界），接口即可返回房间id；非联机大厅或uid非法时接口返回False，若传入了有效回调函数，仍会异步触发回调返回失败结果",
+            "resultCallback接收一个dict参数，字段说明如下： 字段 类型 说明 success bool 请求是否成功（玩家不在线或不在本作品房间内时仍为True，data为None） reason str 成功时为\"\"；失败时为\"param_limit\"（参数非法）、\"rate_limit\"（调用过于频繁）、\"service_unavailable\"（服务暂不可用）、\"not_lobby\"（非联机大厅）之一 message str 结果提示信息 data int/None 玩家所在房间id；玩家不在线、不在本作品房间内或请求失败时为None"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/lianjidating.html#getplayerroomid"
+        },
+        "after": {
+          "name": "GetPlayerRoomId",
+          "side": "服务端",
+          "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+          "doc_class_path": [
+            "联机大厅/联机大厅"
+          ],
+          "param": [
+            {
+              "param_name": "callback",
+              "param_type": "function",
+              "param_comment": "回调函数，需接受一个参数：成功时为玩家所在房间id(int)，失败/非联机大厅时为None"
+            },
+            {
+              "param_name": "uid",
+              "param_type": "int",
+              "param_comment": "玩家uid"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否已发起请求，非联机大厅时返回False。结果经callback异步返回"
+          },
+          "desc": "异步获取uid对应的玩家所在的房间id，非联机大厅时回调返回None",
+          "remarks": [
+            "callback(int)的参数为玩家所在的房间id，为None表示该玩家当前不在线/不在该作品房间内",
+            "当玩家进入房间（此时玩家不一定已经进入游戏里），接口即可返回房间id"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/lianjidating.html#getplayerroomid"
+        }
+      },
+      {
+        "name": "GetRoomMeta",
+        "side": "服务端",
+        "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+        "changed_fields": [
+          "param",
+          "return",
+          "desc"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/lianjidating.html#getroommeta",
+        "before": {
+          "name": "GetRoomMeta",
+          "side": "服务端",
+          "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+          "doc_class_path": [
+            "联机大厅/联机大厅"
+          ],
+          "param": [
+            {
+              "param_name": "callback",
+              "param_type": "function/None",
+              "param_comment": "回调函数（仅使用resultCallback时可传None），参数为房间元数据dict（房间不存在或未设置元数据时为空dict），失败或非联机大厅时为None"
+            },
+            {
+              "param_name": "roomId",
+              "param_type": "int",
+              "param_comment": "目标房间id"
+            },
+            {
+              "param_name": "resultCallback",
+              "param_type": "function/None",
+              "param_comment": "带失败原因的结果回调函数，默认为None；传入时不影响callback触发"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否已发起请求，非联机大厅或参数非法时返回False"
+          },
+          "desc": "异步获取同作品内指定房间的所有元数据。非联机大厅时返回False",
+          "remarks": [
+            "非联机大厅或roomId非法时接口返回False，若传入了有效回调函数，仍会异步触发回调返回失败结果",
+            "resultCallback接收一个dict参数，字段说明如下： 字段 类型 说明 success bool 请求是否成功（房间不存在或未设置元数据时仍为True，data为空dict） reason str 成功时为\"\"；失败时为\"param_limit\"（参数非法）、\"rate_limit\"（调用过于频繁）、\"service_unavailable\"（服务暂不可用）、\"not_lobby\"（非联机大厅）之一 message str 结果提示信息 data dict/None 成功时为房间元数据字典{key: value}，失败时为None"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/lianjidating.html#getroommeta"
+        },
+        "after": {
+          "name": "GetRoomMeta",
+          "side": "服务端",
+          "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+          "doc_class_path": [
+            "联机大厅/联机大厅"
+          ],
+          "param": [
+            {
+              "param_name": "callback",
+              "param_type": "function",
+              "param_comment": "回调函数，需接受一个参数：成功时为包含房间所有元数据的dict，失败/房间不存在时为None"
+            },
+            {
+              "param_name": "roomId",
+              "param_type": "int",
+              "param_comment": "目标房间id"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否已发起请求，非联机大厅时返回False。结果经callback异步返回"
+          },
+          "desc": "异步获取指定房间的所有元数据。非联机大厅时返回False",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/lianjidating.html#getroommeta"
+        }
+      },
+      {
+        "name": "SetRoomMeta",
+        "side": "服务端",
+        "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+        "changed_fields": [
+          "param",
+          "return",
+          "desc"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/lianjidating.html#setroommeta",
+        "before": {
+          "name": "SetRoomMeta",
+          "side": "服务端",
+          "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+          "doc_class_path": [
+            "联机大厅/联机大厅"
+          ],
+          "param": [
+            {
+              "param_name": "key",
+              "param_type": "str",
+              "param_comment": "元数据键名，须为非空字符串"
+            },
+            {
+              "param_name": "value",
+              "param_type": "any",
+              "param_comment": "元数据值，须为JSON可序列化类型（dict/list/str/int/float/bool/None及其嵌套）"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功提交设置请求"
+          },
+          "desc": "设置当前联机大厅房间的元数据，房间关闭时清除数据。非联机大厅时返回False",
+          "remarks": [
+            "非联机大厅、key非合法非空字符串、value非JSON可序列化、单条value序列化后超过1024字节（中文字符按Unicode转义计算，每个汉字占6字节）或当前房间已达100个key上限时返回False",
+            "设置为异步生效，调用后立即通过 GetRoomMeta 读取当前房间元数据可能仍为旧值；传入value为None会写入null值而非删除该key；若value内含dict，键建议使用str（跨房间读取时字典键会统一转为str）；元数据最长保留24小时，长周期运行的房间建议定期刷新"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/lianjidating.html#setroommeta"
+        },
+        "after": {
+          "name": "SetRoomMeta",
+          "side": "服务端",
+          "path": "server.component.lobbyGameCompServer.LobbyGameCompServer",
+          "doc_class_path": [
+            "联机大厅/联机大厅"
+          ],
+          "param": [
+            {
+              "param_name": "key",
+              "param_type": "str",
+              "param_comment": "元数据键名"
+            },
+            {
+              "param_name": "value",
+              "param_type": "any",
+              "param_comment": "元数据值，须为JSON可序列化类型（dict/list/str/int/float/bool/None及其嵌套），非JSON可序列化时返回False"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否设置成功。"
+          },
+          "desc": "设置当前联机大厅房间的元数据，房间关闭时清除数据。非联机大厅返回False",
+          "remarks": [
+            "非联机大厅、key非str、value非JSON可序列化时返回False"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/lianjidating.html#setroommeta"
+        }
+      },
+      {
+        "name": "ClearRemoteVisualSync",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "changed_fields": [
+          "desc",
+          "doc_class_path"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#clearremotevisualsync",
+        "before": {
+          "name": "ClearRemoteVisualSync",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/场景"
+          ],
+          "param": [],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功"
+          },
+          "desc": "清除该自定义 PhysX 刚体的运行时远端同步配置，恢复实体定义的默认带宽优化行为，仅服务端可调用。",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wuli/changjing.html#clearremotevisualsync"
+        },
+        "after": {
+          "name": "ClearRemoteVisualSync",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功"
+          },
+          "desc": "清除该自定义 PhysX 刚体通过SetRemoteVisualSync设置的运行时覆盖，恢复实体定义的默认带宽优化行为，仅服务端可调用。此操作不是强制全频同步；需要取消距离限频时应调用SetRemoteVisualSync(距离, 0)。",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#clearremotevisualsync"
+        }
+      },
+      {
+        "name": "GetRevoluteJointVelocity",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "changed_fields": [
+          "return",
+          "desc"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/guanjie.html#getrevolutejointvelocity",
+        "before": {
+          "name": "GetRevoluteJointVelocity",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/关节"
+          ],
+          "param": [
+            {
+              "param_name": "jointId",
+              "param_type": "int",
+              "param_comment": "关节id"
+            }
+          ],
+          "return": {
+            "return_type": "float",
+            "return_comment": "当前角速度(rad/s)；非RevoluteJoint或无效id返回None"
+          },
+          "desc": "获取铰链关节当前角速度。仅对RevoluteJoint有效",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wuli/guanjie.html#getrevolutejointvelocity"
+        },
+        "after": {
+          "name": "GetRevoluteJointVelocity",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/关节"
+          ],
+          "param": [
+            {
+              "param_name": "jointId",
+              "param_type": "int",
+              "param_comment": "关节id"
+            }
+          ],
+          "return": {
+            "return_type": "float",
+            "return_comment": "当前相对角速度大小(rad/s)，非负，不表示旋转方向；非RevoluteJoint或无效id返回None"
+          },
+          "desc": "获取铰链两端刚体在读取瞬间的相对角速度大小，仅对RevoluteJoint有效；这是实际速度，不是电机目标速度，也不是一段时间内角度增量的平均速度",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/guanjie.html#getrevolutejointvelocity"
+        }
+      },
+      {
+        "name": "SetActorFlag",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "changed_fields": [
+          "param",
+          "return"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setactorflag",
+        "before": {
+          "name": "SetActorFlag",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "flag",
+              "param_type": "int",
+              "param_comment": "PxActorFlag枚举"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功"
+          },
+          "desc": "设置物理实体的行为开关",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wuli/gangti.html#setactorflag"
+        },
+        "after": {
+          "name": "SetActorFlag",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "flag",
+              "param_type": "int",
+              "param_comment": "PxActorFlag枚举中的单个公开值；当前支持eDISABLE_GRAVITY（2）或eDISABLE_SIMULATION（8），不接受0、位组合或未公开值"
+            },
+            {
+              "param_name": "val",
+              "param_type": "bool",
+              "param_comment": "开关"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功；非法flag返回False且不修改原有状态"
+          },
+          "desc": "设置物理实体的行为开关",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setactorflag"
+        }
+      },
+      {
+        "name": "SetRemoteVisualSync",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "changed_fields": [
+          "param",
+          "return",
+          "desc",
+          "doc_class_path"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setremotevisualsync",
+        "before": {
+          "name": "SetRemoteVisualSync",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/场景"
+          ],
+          "param": [
+            {
+              "param_name": "maxOptimizedDistance",
+              "param_type": "float",
+              "param_comment": "开始按距离线性降低同步频率的最大距离，必须大于等于0"
+            },
+            {
+              "param_name": "maxDroppedTicks",
+              "param_type": "int",
+              "param_comment": "允许连续跳过的最大服务端 Tick 数，0表示禁用远距离降频并始终完整同步"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功"
+          },
+          "desc": "设置该自定义 PhysX 刚体的远端位置与四元数同步降频参数，整个刚体的所有 shape/mesh 一并生效，仅服务端可调用。",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wuli/changjing.html#setremotevisualsync"
+        },
+        "after": {
+          "name": "SetRemoteVisualSync",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "maxOptimizedDistance",
+              "param_type": "float",
+              "param_comment": "必填，无接口默认值，单位格，必须为大于等于0的有限数值。以每个接收玩家到刚体的距离分别计算：小于该值时，距离评分为floor(距离/该值*maxDroppedTicks)；达到或超过该值时取maxDroppedTicks。0表示直接采用距离评分上限，不表示关闭降频"
+            },
+            {
+              "param_name": "maxDroppedTicks",
+              "param_type": "int",
+              "param_comment": "必填，无接口默认值，必须大于等于0，表示距离降频评分上限，时间单位为服务端Tick。最终评分为N时，普通限频条件为距上次发送至少N Tick；0和1通常都允许每Tick发送，10通常每10 Tick允许发送一次，不是跳过10次后第11次发送。传0取消所有距离的距离限频，自适应不再进一步改变该间隔"
+            },
+            {
+              "param_name": "params",
+              "param_type": "dict/None",
+              "param_comment": "可选，默认None；每次调用完整替换配置，不继承上次的自适应开关或力度。None或{}均使用纯距离策略（adaptive=False、adaptiveStrength=0.5）；字典仅接受下述两个key"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功；旧EXE缺少对应原生接口、对象不支持或参数校验失败时返回False，失败调用不修改原配置"
+          },
+          "desc": "供自定义 PhysX 刚体使用。设置该刚体的远端位置与四元数同步降频参数，普通实体及默认物理代理不支持；整个刚体的所有shape/mesh一并生效，仅服务端可调用。可选择纯距离降频，或根据刚体线速度、角速度自适应提高同步频率。",
+          "remarks": [
+            "params参数： adaptive：bool，默认False。True开启自适应频率保护；False仅按距离降频。 adaptiveStrength：有限int/float，范围[0,1]，不接受bool，默认0.5。仅adaptive=True时影响同步间隔；0保持纯距离策略，值越大越积极缩短快速平移或翻滚时的间隔，1充分采用运动保护限制，慢速刚体仍可降频，不代表所有刚体固定全频同步。间隔按整数Tick计算，小幅调整力度不一定立刻改变最终间隔。 字典key必须使用Python 2 str；不接受未知key、错误类型、NaN/Inf或越界数值。这里的默认值只适用于可选字典项，80.0和10等示例值不是两个必填参数的默认值。",
+            "仅调整位置与四元数姿态包的发送频率，不改变PhysX物理模拟频率，也不执行客户端视觉插值或自动开启SetClientVisualSmoothing。服务端正常20 Tick/秒时，每Tick允许同步约为20Hz，每10 Tick允许同步约为2Hz；实际发送仍受姿态变化门槛、实体对玩家的同步相关性及运行时调度影响，取消距离限频不表示停稳后仍固定发送20包/秒。 自适应使用PhysX刚体线速度与角速度限制单次同步间隔，不是仅凭距离强制降频；加速时及时缩短间隔，减速时逐步放宽，停稳后补发最终姿态。速度来源不可用时退回距离策略；传送及强制同步可绕过普通距离限频。该配置为实体运行时覆盖；ClearRemoteVisualSync恢复实体定义的默认策略，不等同于传maxDroppedTicks=0。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setremotevisualsync"
+        }
+      },
+      {
+        "name": "SetRigidBodyFlag",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "changed_fields": [
+          "param",
+          "return"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setrigidbodyflag",
+        "before": {
+          "name": "SetRigidBodyFlag",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "flag",
+              "param_type": "int",
+              "param_comment": "PxRigidBodyFlag枚举"
+            },
+            {
+              "param_name": "val",
+              "param_type": "bool",
+              "param_comment": "开关"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功"
+          },
+          "desc": "设置自定义刚体的行为开关",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wuli/gangti.html#setrigidbodyflag"
+        },
+        "after": {
+          "name": "SetRigidBodyFlag",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "flag",
+              "param_type": "int",
+              "param_comment": "PxRigidBodyFlag枚举中的单个公开值；当前仅支持eKINEMATIC（1），不接受0、位组合或未公开值"
+            },
+            {
+              "param_name": "val",
+              "param_type": "bool",
+              "param_comment": "开关"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功；非法flag返回False且不修改原有状态"
+          },
+          "desc": "设置自定义刚体的行为开关",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setrigidbodyflag"
+        }
+      },
+      {
+        "name": "SetRigidDynamicLockFlags",
+        "side": "服务端",
+        "path": "server.component.physxCompServer.PhysxComponentServer",
+        "changed_fields": [
+          "param",
+          "return"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setrigiddynamiclockflags",
+        "before": {
+          "name": "SetRigidDynamicLockFlags",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "flag",
+              "param_type": "int",
+              "param_comment": "PxRigidDynamicLockFlag枚举"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功"
+          },
+          "desc": "设置自定义刚体的约束",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/jiekou/wuli/gangti.html#setrigiddynamiclockflags"
+        },
+        "after": {
+          "name": "SetRigidDynamicLockFlags",
+          "side": "服务端",
+          "path": "server.component.physxCompServer.PhysxComponentServer",
+          "doc_class_path": [
+            "物理/刚体"
+          ],
+          "param": [
+            {
+              "param_name": "flag",
+              "param_type": "int",
+              "param_comment": "PxRigidDynamicLockFlag枚举的位掩码，可用按位或组合六个轴；合法范围0～63，0解除所有锁定，63锁定全部平移和旋转轴"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否成功；负数或包含未定义位时返回False且不修改原有状态"
+          },
+          "desc": "设置自定义刚体的约束",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/jiekou/wuli/gangti.html#setrigiddynamiclockflags"
+        }
+      }
+    ]
+  },
+  "event": {
+    "before_count": 303,
+    "after_count": 302,
+    "added": [],
+    "removed": [
+      {
+        "name": "CrossRoomMessageEvent",
+        "side": "服务端",
+        "path": "server.serverEvent",
+        "doc_class_path": [
+          "联机大厅/联机大厅"
+        ],
+        "param": [
+          {
+            "param_name": "sourceRoomId",
+            "param_type": "int",
+            "param_comment": "发送方房间id，可直接传入GetRoomMeta或BroadcastToRooms"
+          },
+          {
+            "param_name": "message",
+            "param_type": "str",
+            "param_comment": "接收到的UTF-8消息字符串；若发送方传入dict/list等JSON类型，此处为序列化后的JSON字符串，可通过json.loads解析"
+          }
+        ],
+        "return": {
+          "return_type": "",
+          "return_comment": "无"
+        },
+        "desc": "收到同一作品下其他联机大厅房间通过 BroadcastToRooms 发送的跨房间消息时触发。非联机大厅不触发。",
+        "remarks": [
+          "仅联机大厅触发。",
+          "跨房间消息为异步尽力投递，不保证必达、到达顺序及不重复，对幂等敏感的逻辑需自行去重。"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/shijian/lianjidating.html#crossroommessageevent"
+      }
+    ],
+    "changed": [
+      {
+        "name": "ClientBlockUseEvent",
+        "side": "客户端",
+        "path": "client.clientEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/fangkuai.html#clientblockuseevent",
+        "before": {
+          "name": "ClientBlockUseEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "方块/方块"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "cancel",
+              "param_type": "bool",
+              "param_comment": "设置为True可拦截与方块交互的逻辑。"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块x坐标"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块y坐标"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块z坐标"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否增加成功"
+          },
+          "desc": "触发时机：玩家右键点击新版自定义方块（或者通过接口AddBlockItemListenForUseEvent增加监听的MC原生游戏方块）时客户端抛出该事件（该事件tick执行，需要注意效率问题）。",
+          "remarks": [
+            "如果拦截与方块交互的逻辑，则不会给服务端发送对应的网络包。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/fangkuai.html#clientblockuseevent"
+        },
+        "after": {
+          "name": "ClientBlockUseEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "方块/方块"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "cancel",
+              "param_type": "bool",
+              "param_comment": "设置为True可拦截与方块交互的逻辑。"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块x坐标"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块y坐标"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块z坐标"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否增加成功"
+          },
+          "desc": "触发时机：玩家右键点击新版自定义方块（或者通过接口AddBlockItemListenForUseEvent增加监听的MC原生游戏方块）时客户端抛出该事件（该事件tick执行，需要注意效率问题）。",
+          "remarks": [
+            "如果拦截与方块交互的逻辑，则不会给服务端发送对应的网络包。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/fangkuai.html#clientblockuseevent"
+        }
+      },
+      {
+        "name": "ClientItemUseOnEvent",
+        "side": "客户端",
+        "path": "client.clientEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#clientitemuseonevent",
+        "before": {
+          "name": "ClientItemUseOnEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "玩家实体id"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块 x 坐标值"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块 y 坐标值"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块 z 坐标值"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier"
+            },
+            {
+              "param_name": "blockAuxValue",
+              "param_type": "int",
+              "param_comment": "方块的附加值"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "ret",
+              "param_type": "bool",
+              "param_comment": "设为True可取消物品的使用"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家在对方块使用物品时客户端抛出的事件。",
+          "remarks": [
+            "事件设置ret = True 时即可取消使用，无需服务端再次设置ServerItemUseOnEvent取消，且服务端事件将不再触发。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/wupin.html#clientitemuseonevent"
+        },
+        "after": {
+          "name": "ClientItemUseOnEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "玩家实体id"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块 x 坐标值"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块 y 坐标值"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块 z 坐标值"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier"
+            },
+            {
+              "param_name": "blockAuxValue",
+              "param_type": "int",
+              "param_comment": "方块的附加值"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "ret",
+              "param_type": "bool",
+              "param_comment": "设为True可取消物品的使用"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家在对方块使用物品时客户端抛出的事件。",
+          "remarks": [
+            "事件设置ret = True 时即可取消使用，无需服务端再次设置ServerItemUseOnEvent取消，且服务端事件将不再触发。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#clientitemuseonevent"
+        }
+      },
+      {
+        "name": "LiquidClippedClientEvent",
+        "side": "客户端",
+        "path": "client.clientEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#liquidclippedclientevent",
+        "before": {
+          "name": "LiquidClippedClientEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "blockPos",
+              "param_type": "tuple(int,int,int)",
+              "param_comment": "方块坐标(x,y,z)"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "floatPos",
+              "param_type": "tuple(float,float,float)",
+              "param_comment": "点击的精准坐标(x,y,z)"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家客户端点击流体时触发（支持原版流体与自定义流体）",
+          "remarks": [
+            "需要在物品中添加netease:liquid_clipped: True组件才能触发"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/wupin.html#liquidclippedclientevent"
+        },
+        "after": {
+          "name": "LiquidClippedClientEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "blockPos",
+              "param_type": "tuple(int,int,int)",
+              "param_comment": "方块坐标(x,y,z)"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "floatPos",
+              "param_type": "tuple(float,float,float)",
+              "param_comment": "点击的精准坐标(x,y,z)"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家客户端点击流体时触发（支持原版流体与自定义流体）",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#liquidclippedclientevent"
+        }
+      },
+      {
+        "name": "RightClickReleaseClientEvent",
+        "side": "客户端",
+        "path": "client.clientEvent",
+        "changed_fields": [
+          "desc"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/kongzhi.html#rightclickreleaseclientevent",
+        "before": {
+          "name": "RightClickReleaseClientEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "控制/控制"
+          ],
+          "param": [],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家松开使用物品/放置方块键时触发，例如鼠标右键、新触控交互键、手柄左扳机键",
+          "remarks": [
+            "按键控制流程的图片讲解见 TapOrHoldReleaseClientEvent 事件的备注"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/kongzhi.html#rightclickreleaseclientevent"
+        },
+        "after": {
+          "name": "RightClickReleaseClientEvent",
+          "side": "客户端",
+          "path": "client.clientEvent",
+          "doc_class_path": [
+            "控制/控制"
+          ],
+          "param": [],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家松开使用物品/放置方块键时触发，例如鼠标右键、手柄左扳机键",
+          "remarks": [
+            "按键控制流程的图片讲解见 TapOrHoldReleaseClientEvent 事件的备注"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/kongzhi.html#rightclickreleaseclientevent"
+        }
+      },
+      {
+        "name": "ItemUseOnAfterServerEvent",
+        "side": "服务端",
+        "path": "server.serverEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#itemuseonafterserverevent",
+        "before": {
+          "name": "ItemUseOnAfterServerEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "玩家实体id"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块 x 坐标值"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块 y 坐标值"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块 z 坐标值"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier"
+            },
+            {
+              "param_name": "blockAuxValue",
+              "param_type": "int",
+              "param_comment": "方块的附加值"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家在对方块使用物品之后服务端抛出的事件。",
+          "remarks": [
+            "在ServerItemUseOnEvent和原版物品使用事件（例如StartUsingItemClientEvent）之后触发"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/wupin.html#itemuseonafterserverevent"
+        },
+        "after": {
+          "name": "ItemUseOnAfterServerEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "玩家实体id"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块 x 坐标值"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块 y 坐标值"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块 z 坐标值"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier"
+            },
+            {
+              "param_name": "blockAuxValue",
+              "param_type": "int",
+              "param_comment": "方块的附加值"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家在对方块使用物品之后服务端抛出的事件。",
+          "remarks": [
+            "在ServerItemUseOnEvent和原版物品使用事件（例如StartUsingItemClientEvent）之后触发"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#itemuseonafterserverevent"
+        }
+      },
+      {
+        "name": "LiquidClippedServerEvent",
+        "side": "服务端",
+        "path": "server.serverEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#liquidclippedserverevent",
+        "before": {
+          "name": "LiquidClippedServerEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "blockPos",
+              "param_type": "tuple(int,int,int)",
+              "param_comment": "方块坐标(x,y,z)"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "floatPos",
+              "param_type": "tuple(float,float,float)",
+              "param_comment": "点击的精准坐标(x,y,z)"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家服务端点击流体时触发（支持原版流体与自定义流体）",
+          "remarks": [
+            "需要在物品中添加netease:liquid_clipped: True组件才能触发"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/wupin.html#liquidclippedserverevent"
+        },
+        "after": {
+          "name": "LiquidClippedServerEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "blockPos",
+              "param_type": "tuple(int,int,int)",
+              "param_comment": "方块坐标(x,y,z)"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "floatPos",
+              "param_type": "tuple(float,float,float)",
+              "param_comment": "点击的精准坐标(x,y,z)"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家服务端点击流体时触发（支持原版流体与自定义流体）",
+          "remarks": [],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#liquidclippedserverevent"
+        }
+      },
+      {
+        "name": "ServerBlockUseEvent",
+        "side": "服务端",
+        "path": "server.serverEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/fangkuai.html#serverblockuseevent",
+        "before": {
+          "name": "ServerBlockUseEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "方块/方块"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "cancel",
+              "param_type": "bool",
+              "param_comment": "设置为True可拦截与方块交互的逻辑。"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块x坐标"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块y坐标"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块z坐标"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否增加成功"
+          },
+          "desc": "触发时机：玩家右键点击新版自定义方块（或者通过接口AddBlockItemListenForUseEvent增加监听的MC原生游戏方块）时服务端抛出该事件（该事件tick执行，需要注意效率问题）。",
+          "remarks": [
+            "客户端对应事件ClientBlockUseEvent如果开启拦截开关，则服务端也不会收到对应事件，即ServerBlockUseEvent不会触发。",
+            "当对原生方块进行使用时，如堆肥桶等类似有 使用 功能的方块使用物品时，会触发该事件，而ServerItemUseOnEvent则不会被触发。对应的客户端事件同理。",
+            "部分工具对方块的使用效果，如锹犁地，不一定能通过该事件cancel，还需同时使用ItemUseOnServerEvent进行取消 目前已知有： 锹犁地相关的方块：草地、泥土、砂土、菌丝体、灰化土、缠根泥土，均需同时通过ServerBlockUseEvent和ItemUseOnServerEvent进行取消"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/fangkuai.html#serverblockuseevent"
+        },
+        "after": {
+          "name": "ServerBlockUseEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "方块/方块"
+          ],
+          "param": [
+            {
+              "param_name": "playerId",
+              "param_type": "str",
+              "param_comment": "玩家Id"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier，包含命名空间及名称"
+            },
+            {
+              "param_name": "aux",
+              "param_type": "int",
+              "param_comment": "方块附加值"
+            },
+            {
+              "param_name": "cancel",
+              "param_type": "bool",
+              "param_comment": "设置为True可拦截与方块交互的逻辑。"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块x坐标"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块y坐标"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块z坐标"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "bool",
+            "return_comment": "是否增加成功"
+          },
+          "desc": "触发时机：玩家右键点击新版自定义方块（或者通过接口AddBlockItemListenForUseEvent增加监听的MC原生游戏方块）时服务端抛出该事件（该事件tick执行，需要注意效率问题）。",
+          "remarks": [
+            "客户端对应事件ClientBlockUseEvent如果开启拦截开关，则服务端也不会收到对应事件，即ServerBlockUseEvent不会触发。",
+            "当对原生方块进行使用时，如堆肥桶等类似有 使用 功能的方块使用物品时，会触发该事件，而ServerItemUseOnEvent则不会被触发。对应的客户端事件同理。",
+            "部分工具对方块的使用效果，如锹犁地，不一定能通过该事件cancel，还需同时使用ItemUseOnServerEvent进行取消 目前已知有： 锹犁地相关的方块：草地、泥土、砂土、菌丝体、灰化土、缠根泥土，均需同时通过ServerBlockUseEvent和ItemUseOnServerEvent进行取消"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/fangkuai.html#serverblockuseevent"
+        }
+      },
+      {
+        "name": "ServerItemUseOnEvent",
+        "side": "服务端",
+        "path": "server.serverEvent",
+        "changed_fields": [
+          "param"
+        ],
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#serveritemuseonevent",
+        "before": {
+          "name": "ServerItemUseOnEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "玩家实体id"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块 x 坐标值"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块 y 坐标值"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块 z 坐标值"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier"
+            },
+            {
+              "param_name": "blockAuxValue",
+              "param_type": "int",
+              "param_comment": "方块的附加值"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "ret",
+              "param_type": "bool",
+              "param_comment": "设为True可取消物品的使用"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家在对方块使用物品之前服务端抛出的事件。",
+          "remarks": [
+            "客户端事件ClientItemUseOnEvent设置ret设置为True时，服务端不再会接受到这个事件。",
+            "当对原生方块进行使用时，如堆肥桶等类似有 使用 功能的方块使用物品时，不会触发该事件。而当原生方块加入监听后，ServerBlockUseEvent会触发。当需要获取触发时使用的物品时，可以通过item组件（例如GetPlayerItem接口）获取手中持有的物品，对应的客户端事件同理。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/shijian/wupin.html#serveritemuseonevent"
+        },
+        "after": {
+          "name": "ServerItemUseOnEvent",
+          "side": "服务端",
+          "path": "server.serverEvent",
+          "doc_class_path": [
+            "物品/物品"
+          ],
+          "param": [
+            {
+              "param_name": "entityId",
+              "param_type": "str",
+              "param_comment": "玩家实体id"
+            },
+            {
+              "param_name": "itemDict",
+              "param_type": "dict",
+              "param_comment": "使用的物品的物品信息字典"
+            },
+            {
+              "param_name": "x",
+              "param_type": "int",
+              "param_comment": "方块 x 坐标值"
+            },
+            {
+              "param_name": "y",
+              "param_type": "int",
+              "param_comment": "方块 y 坐标值"
+            },
+            {
+              "param_name": "z",
+              "param_type": "int",
+              "param_comment": "方块 z 坐标值"
+            },
+            {
+              "param_name": "blockName",
+              "param_type": "str",
+              "param_comment": "方块的identifier"
+            },
+            {
+              "param_name": "blockAuxValue",
+              "param_type": "int",
+              "param_comment": "方块的附加值"
+            },
+            {
+              "param_name": "face",
+              "param_type": "int",
+              "param_comment": "点击方块的面，参考Facing枚举"
+            },
+            {
+              "param_name": "dimensionId",
+              "param_type": "int",
+              "param_comment": "维度id"
+            },
+            {
+              "param_name": "clickX",
+              "param_type": "float",
+              "param_comment": "点击点的x比例位置"
+            },
+            {
+              "param_name": "clickY",
+              "param_type": "float",
+              "param_comment": "点击点的y比例位置"
+            },
+            {
+              "param_name": "clickZ",
+              "param_type": "float",
+              "param_comment": "点击点的z比例位置"
+            },
+            {
+              "param_name": "ret",
+              "param_type": "bool",
+              "param_comment": "设为True可取消物品的使用"
+            },
+            {
+              "param_name": "isFirstUse",
+              "param_type": "bool",
+              "param_comment": "是否为玩家首次按下交互键触发：首次按下为True，按住交互键的连续触发为False"
+            }
+          ],
+          "return": {
+            "return_type": "",
+            "return_comment": "无"
+          },
+          "desc": "玩家在对方块使用物品之前服务端抛出的事件。",
+          "remarks": [
+            "客户端事件ClientItemUseOnEvent设置ret设置为True时，服务端不再会接受到这个事件。",
+            "当对原生方块进行使用时，如堆肥桶等类似有 使用 功能的方块使用物品时，不会触发该事件。而当原生方块加入监听后，ServerBlockUseEvent会触发。当需要获取触发时使用的物品时，可以通过item组件（例如GetPlayerItem接口）获取手中持有的物品，对应的客户端事件同理。"
+          ],
+          "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/shijian/wupin.html#serveritemuseonevent"
+        }
+      }
+    ]
+  },
+  "enum": {
+    "before_count": 1240,
+    "after_count": 1240,
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "release_notes": {
+    "entries": [
+      {
+        "operation": "新增",
+        "name": "GetClientEntityRenderVisible",
+        "side": "客户端",
+        "comment": "客户端实体渲染可见性查询，用于跳过屏外/超距实体的逐帧计算",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetClientEntityRenderVisibleBulk",
+        "side": "客户端",
+        "comment": "批量可见性查询，用于把逐实体查询压缩为一次调用，降低大规模客户端实体的轮询开销",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "CanSeeNew",
+        "side": "服务端",
+        "comment": "判断起始对象是否可看见目标对象，由引擎自动判定视野：起始对象为玩家时按相机FOV做屏幕边缘判定，为其它实体时按AI感知机制判定",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetPlayerSurfaceFriction",
+        "side": "服务端",
+        "comment": "玩家表面有限摩擦联动",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetMaxStaticFrictionForce",
+        "side": "服务端",
+        "comment": "设置玩家表面联动力上限",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetPlayerSurfaceFriction",
+        "side": "服务端",
+        "comment": "查询玩家表面联动配置",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetMassAndUpdateInertia",
+        "side": "服务端",
+        "comment": "设置质量并更新惯性张量",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetRedstoneSourceStrength",
+        "side": "服务端",
+        "comment": "设置netease红石源方块的红石强度",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetFreezeAnimation",
+        "side": "客户端",
+        "comment": "冻结实体动画",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetFreezeAnimation",
+        "side": "客户端",
+        "comment": "查询实体动画是否处于冻结状态",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetBlockStates",
+        "side": "客户端",
+        "comment": "获取客户端指定位置的方块状态，参数与服务端接口GetBlockStates保持一致",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetBlockAuxValueFromStates",
+        "side": "客户端",
+        "comment": "客户端根据方块名称和方块状态获取方块附加值AuxValue，参数与服务端接口GetBlockAuxValueFromStates保持一致",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetBlockStatesFromAuxValue",
+        "side": "客户端",
+        "comment": "客户端根据方块名称和方块附加值AuxValue获取方块状态，参数与服务端接口GetBlockStatesFromAuxValue保持一致",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "CanSeeNew",
+        "side": "客户端",
+        "comment": "添加对象是否可看见目标的客户端接口，由引擎自动判定视野：起始对象为玩家时按相机FOV做屏幕边缘判定，为其它实体时按AI感知机制判定",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetFreezeAnimation",
+        "side": "客户端",
+        "comment": "冻结骨骼模型动画",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetFreezeAnimation",
+        "side": "客户端",
+        "comment": "查询骨骼模型动画是否处于冻结状态",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "SetClientVisualSmoothing",
+        "side": "客户端",
+        "comment": "自定义 PhysX 刚体客户端视觉插值",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetClientVisualSmoothingState",
+        "side": "客户端",
+        "comment": "查询客户端刚体视觉追目标状态",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "新增",
+        "name": "GetPlayerSurfaceFriction",
+        "side": "客户端",
+        "comment": "查询玩家表面联动配置",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "SetBlockByBlockPalette",
+        "side": "服务端",
+        "comment": "优化conflictMode参数的效果，当conflictMode=1时，不再会把调色板中的方块数据覆盖到目标方块了。",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "CanSee",
+        "side": "服务端",
+        "comment": "angleX的垂直判定依据由与水平面的夹角改为与起始对象自身俯仰方向的垂直夹角",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "SetRemoteVisualSync",
+        "side": "服务端",
+        "comment": "增加 params 自适应配置",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "PlayCustomMusic",
+        "side": "客户端",
+        "comment": "新增fadeIn、fadeOut和loopFadeCount参数，支持渐入渐出及循环渐变次数控制",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "CanSee",
+        "side": "客户端",
+        "comment": "angleX的垂直判定依据由与水平面的夹角改为与起始对象自身俯仰方向的垂直夹角",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "ResetSkin",
+        "side": "客户端",
+        "comment": "修复切回Steve后官方4D皮肤挂件残留及恢复不完整问题；新增immediateRefresh与lockDressingRoom可选参数支持消除中间态闪烁及控制局内更衣室入口锁定",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "ServerBlockUseEvent",
+        "side": "服务端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "ServerItemUseOnEvent",
+        "side": "服务端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "ItemUseOnAfterServerEvent",
+        "side": "服务端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "LiquidClippedServerEvent",
+        "side": "服务端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "ClientItemUseOnEvent",
+        "side": "客户端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "ClientBlockUseEvent",
+        "side": "客户端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      },
+      {
+        "operation": "调整",
+        "name": "LiquidClippedClientEvent",
+        "side": "客户端",
+        "comment": "新增isFirstUse参数，用于判断是否为玩家首次按下交互键触发",
+        "source_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+      }
+    ],
+    "summary": {
+      "declared_added": 19,
+      "declared_adjusted": 13,
+      "declared_removed": 0
+    }
+  },
+  "caveats": [
+    "3.11 Beta 1 (2026-12-24) 与 3.10 稳定版分支存在并行提交：api.removed 中列出的条目主要是 3.10 稳定版热更（跨房间通信、通用设置组件接口）尚未合入 3.11 Beta 1，不代表 3.11 正式删除。",
+    "计划节点：2027-01-06 Beta 2，2027-01-20 稳定版，2027-01-22 全渠道更新。",
+    "数据驱动世界生成器为实验性内容，API 静态文档同步不等同于游戏实机验收。"
+  ]
+}

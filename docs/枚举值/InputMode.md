@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/InputMode.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/InputMode.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  InputMode
+# InputMode
 
 class in mod.common.minecraftEnum
 
@@ -18,5 +19,4 @@ class InputMode(object):
 	Mouse = 0			# 键鼠
 	Touch = 1			# 触摸屏
 	GamePad = 2 		# 游戏手柄
-
 ```

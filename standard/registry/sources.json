@@ -1,41 +1,50 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "sources": [
-    {
-      "id": "netease-modsdk-39-release",
-      "title": "网易 ModSDK 3.9 更新信息",
-      "authority": "official_doc",
-      "url": "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9B%B4%E6%96%B0%E4%BF%A1%E6%81%AF/3.9.html",
-      "last_modified": "2026-09-24T12:01:38Z",
-      "retrieved_at": "2026-10-19",
-      "notes": "确认 V3.9、BE1.21.120 与稳定版发布时间；本次完整官方基线另冻结于 snapshots/modsdk-3.9-baseline.json，不包含 Python 运行时源码复核。"
-    },
     {
       "id": "netease-modsdk-310-release",
       "title": "网易 ModSDK 3.10 稳定版更新信息",
       "authority": "official_doc",
-      "url": "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9B%B4%E6%96%B0%E4%BF%A1%E6%81%AF/3.10.html",
+      "url": "https://mc.163.com/newdev/docs/api/gengxinxinxi/3.10.html",
       "last_modified": "2026-10-28T10:10:37Z",
-      "retrieved_at": "2026-11-03",
-      "notes": "已核验官方稳定版频道与正文；更新信息列出 2026-10-28 上线稳定版。逐项变更须同时核对冻结的 3.9 基线及当前 3.10 正文。"
+      "retrieved_at": "2026-12-24",
+      "notes": "已从网易新文档站同源抓取并冻结于 snapshots/modsdk-3.10-baseline.json，用于与 3.11 进行零格式噪声比对。"
+    },
+    {
+      "id": "netease-modsdk-311-preview-qa",
+      "title": "开发者报刊 | MOD SDK 3.11 重要内容前瞻 Q&A 特辑",
+      "authority": "official_doc",
+      "url": "https://mc.163.com/dev/developer_cn/news/renew/20261104/37047_1318602.html",
+      "last_modified": "2026-11-04T00:00:00Z",
+      "retrieved_at": "2026-12-24",
+      "notes": "官方 3.11 前瞻说明，含数据驱动世界生成、连接纹理、CompoundItem 分页分组与 SetCameraDistanceFixed 重置等背景。"
+    },
+    {
+      "id": "netease-modsdk-311-release",
+      "title": "网易 ModSDK 3.11 Beta 更新信息",
+      "authority": "official_doc",
+      "url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html",
+      "last_modified": "2026-12-23T00:00:00Z",
+      "retrieved_at": "2026-12-24",
+      "notes": "官方 3.11 Beta 1 (BE 1.26.20) 更新说明；计划 2027-01-06 Beta 2、2027-01-20 稳定版、2027-01-22 全渠道更新。"
     },
     {
       "id": "netease-modsdk-api-docs",
-      "title": "网易 ModSDK 官方 API 与内容文档",
+      "title": "网易新文档站全手册官方 API 与教程文档",
       "authority": "official_doc",
-      "url": "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/",
-      "last_modified": "2026-10-28T10:10:37Z",
-      "retrieved_at": "2026-11-03",
-      "notes": "当前运行时完整快照为 3.10 稳定版；3.9 历史版本仅提供版本化规则。逐页来源和哈希见 snapshots/official-docs.json；完整差异见 snapshots/modsdk-3.9-to-3.10.json。"
+      "url": "https://mc.163.com/newdev/docs/api-index.json",
+      "last_modified": "2026-12-24T00:00:00Z",
+      "retrieved_at": "2026-12-24",
+      "notes": "包含 ModAPI 3.11、Apollo、PresetAPI、ShaderSDK 结构化索引与精选 mcguide 纯 Markdown 教程；溯源清单见 snapshots/official-docs.json。"
     },
     {
       "id": "netease-python-module-whitelist",
       "title": "网易 Python 模块白名单",
       "authority": "official_doc",
-      "url": "https://mc.163.com/dev/mcmanual/mc-dev/mcguide/36-%E5%AE%A1%E6%A0%B8%E4%B8%8E%E4%B8%8B%E6%9E%B6/%E8%AF%BE%E7%A8%8B07-Python%E6%A8%A1%E5%9D%97%E7%99%BD%E5%90%8D%E5%8D%95.html",
-      "last_modified": "2026-10-28T10:10:38Z",
-      "retrieved_at": "2026-11-03",
-      "notes": "已重新抓取核对，仍为 456 个精确模块路径；包前缀与磁盘存在不构成许可。",
+      "url": "https://mc.163.com/newdev/docs/mcguide/36-shenheyuxiajia/kecheng-07-python-mokuaibaimingdan.html",
+      "last_modified": "2026-12-24T00:00:00Z",
+      "retrieved_at": "2026-12-24",
+      "notes": "精确模块路径白名单，包前缀与磁盘存在不构成许可。",
       "snapshot_path": "snapshots/python-module-whitelist.json"
     },
     {
@@ -52,8 +61,8 @@
       "title": "ModSDK 通用工程范式",
       "authority": "curated_policy",
       "url": "registry://guidance/curated-modsdk-engineering-practices",
-      "last_modified": "2026-08-17",
-      "retrieved_at": "2026-08-17",
+      "last_modified": "2026-12-24",
+      "retrieved_at": "2026-12-24",
       "notes": "跨项目工程经验按适用条件投影为 warn、guide 或 manual，不宣称为官方硬规则。"
     }
   ]

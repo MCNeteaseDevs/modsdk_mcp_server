@@ -1,0 +1,422 @@
+{
+  "schema_version": "2.0",
+  "rules": [
+    {
+      "id": "SDK-RELEASE-311",
+      "title": "3.11 对应 BE 1.26.20，已切至网易 newdev 官方文档站",
+      "domain": "api_event",
+      "sides": ["common"],
+      "artifact_types": ["mixed"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "info",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["以 ModSDK 3.11 / BE 1.26.20 开发或迁移"],
+      "do": [
+        "以 newdev/docs/api/ModAPI-Beta 全量结构化快照为依据；2026-12-24 Beta 1，计划 2027-01-06 Beta 2、2027-01-20 稳定版、2027-01-22 全渠道更新",
+        "留意 3.10 稳定版 11 月后热更（跨房间通信、通用设置组件接口）尚未同步至 3.11 Beta 1"
+      ],
+      "avoid": [
+        "沿用已失效的旧版 mcmanual Beta URL",
+        "将官方文档快照表述为游戏实机验收通过"
+      ],
+      "positive_examples": ["使用 newdev/docs 官方源与 api-index.json 同步"],
+      "negative_examples": ["继续访问已 404 的 dev/mcmanual/.../3.11.html"],
+      "keywords": ["3.11", "BE1.26.20", "newdev", "升级", "Beta", "时间表"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "WG-311-DIR-001",
+      "title": "netease_worldgen 七类复数子目录必须与单数 JSON 根键一一对应",
+      "domain": "json_content",
+      "sides": ["server", "common"],
+      "artifact_types": ["behavior_json"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "critical",
+      "enforcement": "block",
+      "authority": "official_doc",
+      "conditions": ["行为包包含 netease_worldgen/ 目录下的 JSON 配置"],
+      "do": [
+        "严格对齐 terrain_settings↔netease:terrain_settings、density_functions↔netease:density_function、noises↔netease:noise、noise_chains↔netease:noise_chain、biome_sources↔netease:biome_source、surface_palettes↔netease:surface_palette、carvers↔netease:carver",
+        "使用完整 namespace:id 精确引用，标准 JSON 禁止注释"
+      ],
+      "avoid": [
+        "目录与根键单复数错配（引擎会直接静默跳过该文件）",
+        "省略命名空间前缀期望引擎自动补全"
+      ],
+      "positive_examples": ["netease_worldgen/terrain_settings/abyss.json 根节点为 netease:terrain_settings"],
+      "negative_examples": ["netease_worldgen/terrain_settings/abyss.json 根节点误写为 netease:terrain_setting"],
+      "keywords": ["netease_worldgen", "世界生成", "terrain_settings", "density_functions", "biome_sources", "surface_palettes", "carvers", "noises", "noise_chains"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": "json.worldgen"
+    },
+    {
+      "id": "WG-311-DIM-001",
+      "title": "数据驱动维度 dm<N>.json 编号与 netease:height 必须满足严格整数约束",
+      "domain": "json_content",
+      "sides": ["server", "common"],
+      "artifact_types": ["behavior_json"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "critical",
+      "enforcement": "block",
+      "authority": "official_doc",
+      "conditions": ["配置 netease_dimension/dm<N>.json 或 netease:height / netease:generator"],
+      "do": [
+        "新建自定义维度编号 >= 21（dm0~dm2 不可用，dm3~dm20 预留），文件名禁止前导零（如 dm0500.json）",
+        "netease:height 仅用于 data_driven 生成器，min/max 必须为整数、落在 [-512, 512]、为 16 的整数倍且 max > min",
+        "data_driven 下 minecraft:overworld 默认高度为 (0, 256)，需要负高度或更高天空须显式配置 netease:height"
+      ],
+      "avoid": [
+        "将浮点数（如 0.0）写入 netease:height",
+        "在原版生成器上配置 netease:height",
+        "把 minecraft:the_end 错写为 minecraft:end"
+      ],
+      "positive_examples": ["dm500.json 使用 netease:height {min: -64, max: 320} 与 netease:generator.type=\"data_driven\""],
+      "negative_examples": ["dm0500.json 或 netease:height {min: -64.0, max: 300}"],
+      "keywords": ["netease_dimension", "netease:height", "netease:generator", "data_driven", "dm", "维度高度"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": "json.worldgen"
+    },
+    {
+      "id": "WG-311-GRAPH-001",
+      "title": "世界生成密度算子、引用图与 Jigsaw beardifier 必须闭环",
+      "domain": "json_content",
+      "sides": ["server", "common"],
+      "artifact_types": ["behavior_json", "mixed"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "critical",
+      "enforcement": "block",
+      "authority": "official_doc",
+      "conditions": ["配置密度函数、群系引用或 worldgen/structures/*.json"],
+      "do": [
+        "乘法算子必须使用 mul（不是 multiply），避免除零与负底数非整数幂",
+        "结构启用非 none 的 terrain_adaptation 时，在关联 terrain_settings.router.final_density 中叠加 {\"type\": \"beardifier\"}",
+        "结构 start_height 相对海平面使用 from_sea；显式填写 biome_filters 防止污染原版维度"
+      ],
+      "avoid": [
+        "把 multiply 写入密度节点",
+        "产生悬空 identifier 引用或循环引用",
+        "配置了 terrain_adaptation 却遗漏 beardifier"
+      ],
+      "positive_examples": ["final_density 使用 add + beardifier"],
+      "negative_examples": ["密度节点使用 type: multiply 或未声明 biome_filters"],
+      "keywords": ["beardifier", "density_function", "mul", "multiply", "terrain_adaptation", "from_sea", "biome_filters", "jigsaw"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": "project.cross_file_graph"
+    },
+    {
+      "id": "CT-311-BLOCK-001",
+      "title": "连接纹理 netease:connected_texture 要求方块 >= 1.21.130 且跨包对齐 ct_layout",
+      "domain": "json_content",
+      "sides": ["client", "server", "common"],
+      "artifact_types": ["behavior_json", "resource_json", "mixed"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "critical",
+      "enforcement": "block",
+      "authority": "official_doc",
+      "conditions": ["自定义方块包含 netease:connected_texture 或 terrain_texture.json 包含 netease:ct_layout"],
+      "do": [
+        "方块行为包 format_version >= 1.21.130，且同时声明 minecraft:geometry 与 minecraft:material_instances",
+        "简写（material_instances/顶层 connects_to）与规则列表（rules）严格二选一，不可混用",
+        "资源包 textures/terrain_texture.json 声明合法 netease:ct_layout（horizontal/vertical/cross/rectangle/omnidirectional），变体数 × 总格数 <= 256"
+      ],
+      "avoid": [
+        "仅用 blocks.json 或 minecraft:unit_cube 期待连接纹理生效",
+        "连接纹理贴图使用 PBR .texture_set.json",
+        "在 connection_states 中缺失六朝向任一键"
+      ],
+      "positive_examples": ["format_version: 1.21.130 + minecraft:geometry.full_block + material_instances + terrain_texture.json netease:ct_layout"],
+      "negative_examples": ["1.19.20 方块使用 netease:connected_texture 或混用 rules 与 material_instances"],
+      "keywords": ["connected_texture", "连接纹理", "无缝玻璃", "ct_layout", "1.21.130", "terrain_texture", "omnidirectional"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": "json.connected_texture"
+    },
+    {
+      "id": "ITEM-311-COMPOUND-001",
+      "title": "CompoundItem 国际版组件化物品支持注册进中国版自定义分页/分组",
+      "domain": "json_content",
+      "sides": ["common"],
+      "artifact_types": ["behavior_json", "mixed"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "info",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["在行为包 netease_tab/ 或 netease_group/ 中组织 CompoundItem"],
+      "do": [
+        "传统 netease_items_beh/res 物品继续遵守 1.10 契约",
+        "高版本 CompoundItem 放入 netease_tab/netease_group 时确保 identifier 与 category 对齐并在目标引擎实机核验"
+      ],
+      "avoid": ["把 1.16+ 组件写进传统 netease_items_beh 1.10 物品文件中"],
+      "positive_examples": ["在 netease_tab/category_config.json 与 netease_group/group_config.json 中集中展示 CompoundItem"],
+      "negative_examples": ["在 1.10 物品 JSON 中混入 minecraft:durability"],
+      "keywords": ["CompoundItem", "组件化物品", "netease_tab", "netease_group", "分页", "分组"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-311-preview-qa"],
+      "detector": null
+    },
+    {
+      "id": "BLOCK-311-CLIENT-STATES-001",
+      "title": "客户端新增方块状态查询与 AuxValue 互转三接口",
+      "domain": "api_event",
+      "sides": ["client"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "info",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["客户端需要查询方块状态或转换 AuxValue"],
+      "do": [
+        "使用 BlockStateComponentClient 的 GetBlockStates、GetBlockAuxValueFromStates、GetBlockStatesFromAuxValue",
+        "仅在已加载区块上调用，dimensionId 默认 -1 表示本地玩家维度，处理返回 None 的情况"
+      ],
+      "avoid": ["为获取已加载区块方块状态而无意义发起双端通信", "忽略 1.19+ 拆分方块返回空状态"],
+      "positive_examples": ["comp = clientApi.GetEngineCompFactory().CreateBlockState(levelId); states = comp.GetBlockStates(pos)"],
+      "negative_examples": ["假定未加载区块也能返回有效状态字典"],
+      "keywords": ["GetBlockStates", "GetBlockAuxValueFromStates", "GetBlockStatesFromAuxValue", "方块状态", "客户端"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "PHYSX-311-FRICTION-001",
+      "title": "刚体玩家表面联动摩擦默认关闭、不存档且暂不支持倾斜平台",
+      "domain": "api_event",
+      "sides": ["server", "client"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "warning",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["调用 SetPlayerSurfaceFriction、SetMaxStaticFrictionForce 或 GetPlayerSurfaceFriction"],
+      "do": [
+        "在服务端对 KINEMATIC 运动学 Box 平台刚体显式开启 SetPlayerSurfaceFriction(True, coefficient, maxStaticFrictionForce)",
+        "在世界重进或刚体创建后重新设置（配置不随存档保存），双端需使用 3.11 支持该接口的引擎"
+      ],
+      "avoid": ["假设配置自动写入存档", "在倾斜平台或未经验证的动态刚体上依赖携带效果"],
+      "positive_examples": ["先 SetPlayerSurfaceFriction(True, 0.5, 200.0) 再调用 SetMaxStaticFrictionForce(100.0)"],
+      "negative_examples": ["未开启直接调用 SetMaxStaticFrictionForce 期望隐式开启"],
+      "keywords": ["SetPlayerSurfaceFriction", "SetMaxStaticFrictionForce", "GetPlayerSurfaceFriction", "摩擦力", "移动平台", "刚体"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "PHYSX-311-SMOOTHING-001",
+      "title": "SetClientVisualSmoothing 与 SetRemoteVisualSync 字典参数契约严格",
+      "domain": "api_event",
+      "sides": ["client", "server"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "critical",
+      "enforcement": "block",
+      "authority": "official_doc",
+      "conditions": ["调用 SetClientVisualSmoothing 或 SetRemoteVisualSync 传入 params 字典"],
+      "do": [
+        "CommonBlock 模式省略 renderMode（不要显式传 \"commonblock\"）；骨骼模式传 renderMode=\"skeleton\"",
+        "linear 模式使用 durationMs/positionDurationMs；buffered 模式使用 bufferDelayMs（范围 [1, 1000]）",
+        "SetRemoteVisualSync 的 params 仅接受 adaptive (bool) 与 adaptiveStrength ([0, 1])，key 必须是 Python 2 str"
+      ],
+      "avoid": [
+        "向 SetClientVisualSmoothing 显式传 renderMode=\"commonblock\"",
+        "在 smoothingMode=\"linear\" 下传 bufferDelayMs",
+        "在 SetRemoteVisualSync 的 params 中传未知 key"
+      ],
+      "positive_examples": ["SetRemoteVisualSync(80.0, 10, {'adaptive': True, 'adaptiveStrength': 1.0})"],
+      "negative_examples": ["SetClientVisualSmoothing(True, {'renderMode': 'commonblock', 'bufferDelayMs': 130})"],
+      "keywords": ["SetClientVisualSmoothing", "GetClientVisualSmoothingState", "SetRemoteVisualSync", "ClearRemoteVisualSync", "buffered", "linear", "commonblock", "bufferDelayMs"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": "python.api_contract"
+    },
+    {
+      "id": "PHYSX-311-MASS-001",
+      "title": "SetMassAndUpdateInertia 按碰撞体体积分布重算质心与惯性张量",
+      "domain": "api_event",
+      "sides": ["server"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "info",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["需要同时调整自定义刚体总质量与惯性张量"],
+      "do": [
+        "在所有碰撞体增删完成后调用 SetMassAndUpdateInertia(mass, massLocalPos)",
+        "仅统计模拟碰撞体（忽略触发器）"
+      ],
+      "avoid": ["调用后又修改 Shape 却忘记重新设置目标总质量"],
+      "positive_examples": ["comp.SetMassAndUpdateInertia(20.0)"],
+      "negative_examples": ["期望 SetCMassLocalPose 自动重算惯性张量"],
+      "keywords": ["SetMassAndUpdateInertia", "惯性张量", "质心", "刚体质量"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "RENDER-311-VISIBLE-001",
+      "title": "GetClientEntityRenderVisible 仅作性能提示，严禁用于玩法逻辑判定",
+      "domain": "performance",
+      "sides": ["client"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "warning",
+      "enforcement": "warn",
+      "authority": "official_doc",
+      "conditions": ["使用 GetClientEntityRenderVisible 或 GetClientEntityRenderVisibleBulk"],
+      "do": [
+        "大规模实体优先使用批量接口 GetClientEntityRenderVisibleBulk 压缩跨层调用",
+        "仅用于跳过屏外/超距（约 128 格）实体的逐帧姿态/挂点计算"
+      ],
+      "avoid": ["根据可见性返回 False 销毁实体或判定业务状态", "在实体刚创建首帧视其为权威不可见"],
+      "positive_examples": ["if visibleMap.get(entityId) is False: continue"],
+      "negative_examples": ["if not self.GetClientEntityRenderVisible(eid): destroy(eid)"],
+      "keywords": ["GetClientEntityRenderVisible", "GetClientEntityRenderVisibleBulk", "可见性", "剔除", "性能优化"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "RENDER-311-FREEZE-001",
+      "title": "区分实体渲染与骨骼模型两套 SetFreezeAnimation 签名与副作用",
+      "domain": "performance",
+      "sides": ["client"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "warning",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["调用 SetFreezeAnimation 或 GetFreezeAnimation"],
+      "do": [
+        "ActorRenderCompClient.SetFreezeAnimation(freeze) 作用于实体（无 modelId），跳过骨骼矩阵与 Molang 计算，播放死亡/受击动画前需解冻",
+        "ModelComponentClient.SetFreezeAnimation(modelId, freeze) 作用于骨骼模型（需传 modelId），挂点更新与宿主跟随不受影响"
+      ],
+      "avoid": ["混用两套组件的签名参数", "对实体冻结后忘记在死亡前解冻导致站姿定格"],
+      "positive_examples": ["actorRender.SetFreezeAnimation(True) / modelComp.SetFreezeAnimation(modelId, True)"],
+      "negative_examples": ["actorRender.SetFreezeAnimation(modelId, True)"],
+      "keywords": ["SetFreezeAnimation", "GetFreezeAnimation", "冻结动画", "骨骼模型", "Molang"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "VISION-311-CANSEE-001",
+      "title": "3.11 新增双端 CanSeeNew，且旧 CanSee 的 angleX 判定基准已变更",
+      "domain": "api_event",
+      "sides": ["client", "server"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "warning",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["调用 CanSee 或 CanSeeNew"],
+      "do": [
+        "新逻辑优先使用 CanSeeNew(fromId, targetId, viewRange, onlySolid, fov)，玩家自动按屏幕边缘 FOV 判定，其他实体按 AI 感知机制",
+        "若沿用 CanSee，注意 angleX 已由相对水平面改为相对起始对象自身俯仰方向"
+      ],
+      "avoid": ["向 CanSeeNew 传递 angleX 或 angleY", "忽略 CanSee 升级后的垂直夹角口径变化"],
+      "positive_examples": ["comp.CanSeeNew(playerId, targetId, 20.0, True, 90.0)"],
+      "negative_examples": ["comp.CanSeeNew(playerId, targetId, 20.0, True, 60.0, 90.0)"],
+      "keywords": ["CanSeeNew", "CanSee", "FOV", "视野", "angleX"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "REDSTONE-311-SOURCE-001",
+      "title": "SetRedstoneSourceStrength 仅作用于 producer 且不随存档持久化",
+      "domain": "api_event",
+      "sides": ["server"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "warning",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["调用 SetRedstoneSourceStrength"],
+      "do": [
+        "目标自定义方块须配置 netease:redstone 且 type 为 \"producer\"，强度范围 [0, 15]，下一红石 tick 生效",
+        "需跨存档持久化时，配合 netease:block_entity 存储强度并在 ChunkLoadedServerEvent 恢复"
+      ],
+      "avoid": ["认为调用后自动永久写入存档", "在客户端调用该服务端独占接口"],
+      "positive_examples": ["comp.SetRedstoneSourceStrength(0, (1, 1, 1), 8)"],
+      "negative_examples": ["对非 producer 方块或客户端调用 SetRedstoneSourceStrength"],
+      "keywords": ["SetRedstoneSourceStrength", "红石源", "netease:redstone", "producer"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    },
+    {
+      "id": "INTERACT-311-FIRSTUSE-001",
+      "title": "3.11 七个方块/物品/流体交互事件新增 isFirstUse 区分首次按下与长按连发",
+      "domain": "api_event",
+      "sides": ["client", "server"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "info",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["监听 Server/ClientBlockUseEvent、Server/ClientItemUseOnEvent、ItemUseOnAfterServerEvent、LiquidClippedServer/ClientEvent"],
+      "do": [
+        "需要仅在按下瞬间触发一次时检查 args.get('isFirstUse') 为 True",
+        "兼容旧引擎时使用 args.get('isFirstUse', True)"
+      ],
+      "avoid": ["继续手写脆弱的按键冷却去重替代原生 isFirstUse 字段"],
+      "positive_examples": ["if not args.get('isFirstUse', True): return"],
+      "negative_examples": ["将 ClientItemUseOnEvent 的玩家字段误写为 playerId（官方仍为 entityId）"],
+      "keywords": ["isFirstUse", "首次交互", "ServerBlockUseEvent", "ClientBlockUseEvent", "ServerItemUseOnEvent", "ClientItemUseOnEvent", "LiquidClippedServerEvent"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": "python.event_fields"
+    },
+    {
+      "id": "CAMERA-311-RESET-001",
+      "title": "SetCameraDistanceFixed 退出或切换存档后自动重置（破坏性调整）",
+      "domain": "api_event",
+      "sides": ["client"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "warning",
+      "enforcement": "warn",
+      "authority": "official_doc",
+      "conditions": ["调用 SetCameraDistanceFixed"],
+      "do": [
+        "若玩法需要持续固定相机距离，必须在进入存档后（如 OnLocalPlayerStopLoading）重新调用 SetCameraDistanceFixed(True)"
+      ],
+      "avoid": ["假设设置一次即可跨存档长期保持"],
+      "positive_examples": ["在 OnLocalPlayerStopLoading 回调中按玩法状态调用 SetCameraDistanceFixed(True)"],
+      "negative_examples": ["仅在安装期调用一次并假定切换存档仍生效"],
+      "keywords": ["SetCameraDistanceFixed", "相机距离", "弹簧臂", "重置", "存档切换"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-311-preview-qa"],
+      "detector": "python.api_contract"
+    },
+    {
+      "id": "MISC-311-AUDIO-SKIN-001",
+      "title": "PlayCustomMusic 渐入渐出与 ResetSkin 4D 挂件修复新参数契约",
+      "domain": "api_event",
+      "sides": ["client", "server"],
+      "artifact_types": ["python"],
+      "min_version": "3.11",
+      "max_version": null,
+      "severity": "info",
+      "enforcement": "guide",
+      "authority": "official_doc",
+      "conditions": ["调用 PlayCustomMusic、ResetSkin 或 SetBlockByBlockPalette"],
+      "do": [
+        "PlayCustomMusic 新增可选 fadeIn、fadeOut（有限非负 float）和 loopFadeCount（0..2147483647 int），非法类型直接抛 TypeError/OverflowError",
+        "ResetSkin 新增 immediateRefresh 与 lockDressingRoom，消除切回 Steve 的中间态闪烁",
+        "SetBlockByBlockPalette(conflictMode=1) 现已正确跳过冲突位置且不再覆盖目标方块数据"
+      ],
+      "avoid": ["给 fadeIn/fadeOut 传负数或 NaN", "给 loopFadeCount 传越界整数"],
+      "positive_examples": ["comp.PlayCustomMusic('bgm', pos, 1.0, 1.0, True, None, 1.5, 2.0, 1)"],
+      "negative_examples": ["comp.PlayCustomMusic('bgm', pos, 1.0, 1.0, True, None, -1.0)"],
+      "keywords": ["PlayCustomMusic", "fadeIn", "fadeOut", "loopFadeCount", "ResetSkin", "immediateRefresh", "lockDressingRoom", "SetBlockByBlockPalette"],
+      "source_ids": ["netease-modsdk-311-release", "netease-modsdk-api-docs"],
+      "detector": null
+    }
+  ]
+}

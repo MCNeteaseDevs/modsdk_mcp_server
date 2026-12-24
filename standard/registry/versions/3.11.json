@@ -1,0 +1,26 @@
+{
+  "version": "3.11",
+  "bedrock_version": "1.26.20",
+  "status": "beta",
+  "released_at": "2026-12-24",
+  "scheduled_stable_at": "2027-01-20",
+  "scheduled_rollout_at": "2027-01-22",
+  "previous_version": "3.10",
+  "docs_base_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta",
+  "runtime_evidence_status": "unreviewed",
+  "source_ids": [
+    "netease-modsdk-311-release",
+    "netease-modsdk-311-preview-qa",
+    "netease-modsdk-api-docs",
+    "netease-python-module-whitelist"
+  ],
+  "aliases": [
+    "3.11",
+    "3.11.x",
+    "V3.11",
+    "BE1.26.20",
+    "current",
+    "latest"
+  ],
+  "source_boundary": "已同步网易新文档站 ModSDK 3.11 Beta 1 (2026-12-24) 文档与 Apollo/PresetAPI/ShaderSDK；世界生成器为实验性内容，官方文档不代表游戏实机验收"
+}

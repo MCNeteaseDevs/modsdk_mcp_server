@@ -8,7 +8,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 from .standards import find_local_coupling_markers, get_registry
 
 
-GUIDANCE_SCHEMA_VERSION = "1.0"
+GUIDANCE_SCHEMA_VERSION = "2.0"
 GUIDANCE_TOP_LEVEL_FIELDS = (
     "schema_version",
     "request",
@@ -34,7 +34,7 @@ _SEVERITY_ORDER = {"critical": 0, "error": 1, "warning": 2, "info": 3}
 _ENFORCEMENT_ORDER = {"block": 0, "warn": 1, "guide": 2, "manual": 3}
 _MAX_RULES = 12
 _VERIFY_TOOLS = frozenset(
-    ("search_api", "get_api_detail", "search_docs", "get_document_section")
+    ("search_api", "get_api_detail", "search_docs", "read_doc", "query_schema", "validate_artifacts")
 )
 
 
@@ -103,7 +103,8 @@ def _project_rule(rule: Mapping[str, Any]) -> Dict[str, Any]:
         "domain": rule["domain"],
         "sides": list(rule["sides"]),
         "artifact_types": list(rule["artifact_types"]),
-        "versions": list(rule["versions"]),
+        "min_version": rule["min_version"],
+        "max_version": rule["max_version"],
         "detector": rule["detector"],
     }
     return projected
@@ -163,7 +164,7 @@ def _verify_next(
                 "purpose": "定位规则对应的官方说明、备注和 JSON 文档。",
             },
             {
-                "tool": "get_document_section",
+                "tool": "read_doc",
                 "arguments": {
                     "filepath": "<search_docs 返回的文档路径>",
                     "section_title": "<需要复核的章节标题>",

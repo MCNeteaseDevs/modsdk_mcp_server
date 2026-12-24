@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/CatVariantType.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/CatVariantType.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  CatVariantType
+# CatVariantType
 
 class in mod.common.minecraftEnum
 
@@ -25,5 +26,4 @@ class CatVariantType:
 	Tabby = 8  		# 虎斑猫
 	Black = 9  		# 黑猫
 	Jellie = 10  	# 金吉拉猫
-
 ```

@@ -53,6 +53,7 @@ class ApiEntry:
     source_last_modified: str
     state: List[Dict[str, Any]]
     sdk_version: str
+    book: str = "ModAPI"
 
 
 # ============================================================================
@@ -140,6 +141,18 @@ EN_TO_CN_MAP: Dict[str, List[str]] = {
     "exp": ["经验"],  # GetPlayerExp/AddExpEvent
     "perspect": ["视角"],  # GetPerspective — 避免被"天气"误匹配
     "dir": ["方向", "朝向"],  # GetDirFromRot
+    "friction": ["摩擦", "联动", "带动力"],
+    "smoothing": ["平滑", "插值", "抖动"],
+    "freeze": ["冻结", "定格"],
+    "visible": ["可见", "可见性", "裁剪"],
+    "inertia": ["惯性", "张量", "质心"],
+    "worldgen": ["世界生成", "地形", "群系", "噪声"],
+    "connected": ["连接纹理", "无缝", "拼接"],
+    "fade": ["渐入", "渐出", "淡入", "淡出"],
+    "skin": ["皮肤", "更衣室"],
+    "palette": ["调色板"],
+    "first": ["首次"],
+    "bulk": ["批量"],
 }
 
 # 中文同义词映射（查询端：扩展中文查询到同义中文词）
@@ -206,15 +219,10 @@ class DocsReader:
 
     def __init__(self, docs_path: str = "docs", guide_root: str = ""):
         """
-        初始化文档读取器
-
-        Args:
-            docs_path: docs 目录路径，相对于项目根目录或绝对路径
-            guide_root: 网易官方教程文档根目录（netease-modsdk-wiki/docs/），为空则不加载教程
+        初始化文档读取器（教程文档直接从 docs/教程/ 读取，不再探测外部 input/ 目录）
         """
         self.docs_path = Path(docs_path)
         if not self.docs_path.is_absolute():
-            # 如果是相对路径，基于当前文件位置计算
             self.docs_path = Path(__file__).parent.parent / docs_path
 
         self.guide_root = Path(guide_root) if guide_root else None
@@ -240,25 +248,21 @@ class DocsReader:
         self._enum_data: Dict[str, List[tuple]] = {}  # enum_name -> [(NAME, VALUE, COMMENT), ...]
 
     def load_all_docs(self) -> None:
-        """加载所有文档（API参考 + 官方教程）"""
+        """加载所有离线快照文档（API参考、枚举、Apollo/PresetAPI/ShaderSDK、精选教程）"""
         if not self.docs_path.exists():
             return
 
-        # 1. 加载 API 参考文档（接口/事件/枚举值）
         for md_file in self.docs_path.rglob("*.md"):
-            self._load_document(md_file)
+            rel = md_file.relative_to(self.docs_path).as_posix()
+            tag = "guide" if rel.startswith("教程/") else ""
+            self._load_document(md_file, source_tag=tag)
 
-        # 2. 加载网易官方教程文档（mcguide/mconline 的高优先级子目录）
         if self.guide_root and self.guide_root.exists():
-            guide_count = 0
             for subdir in self.GUIDE_SUBDIRS:
                 guide_dir = self.guide_root / subdir
                 if guide_dir.exists():
                     for md_file in guide_dir.rglob("*.md"):
                         self._load_document(md_file, source_tag="guide")
-                        guide_count += 1
-            if guide_count > 0:
-                print("[DocsReader] 已加载 {} 篇官方教程文档".format(guide_count), file=sys.stderr)
 
         self._build_index()
         self._load_structured_data()
@@ -425,9 +429,10 @@ class DocsReader:
                             source_last_modified=method.get("source_last_modified", ""),
                             state=method.get("state", []),
                             sdk_version=method.get("sdk_version", ""),
+                            book=method.get("book", "ModAPI"),
                         )
-                        # 端侧参与唯一键，避免同一路径下的同名双端接口相互覆盖。
-                        unique_key = f"{class_path}::{entry.name}::{entry.side}"
+                        # book + path + name + side 唯一键，避免多手册/双端同名接口覆盖。
+                        unique_key = f"{entry.book}::{class_path}::{entry.name}::{entry.side}"
                         self._api_entries[unique_key] = entry
                         self._api_name_lower_map.setdefault(entry.name.lower(), []).append(unique_key)
                         # 建立关键词索引：API名拆词、中文描述
@@ -458,8 +463,9 @@ class DocsReader:
                             source_last_modified=event.get("source_last_modified", ""),
                             state=event.get("state", []),
                             sdk_version=event.get("sdk_version", ""),
+                            book=event.get("book", "ModAPI"),
                         )
-                        unique_key = f"{event_path}::{entry.name}::{entry.side}"
+                        unique_key = f"{entry.book}::{event_path}::{entry.name}::{entry.side}"
                         self._api_entries[unique_key] = entry
                         self._api_name_lower_map.setdefault(entry.name.lower(), []).append(unique_key)
                         self._index_api_entry(entry, unique_key)
@@ -543,7 +549,7 @@ class DocsReader:
     # 结构化 API/事件搜索
     # ========================================================================
     
-    def search_api(self, query: str, limit: int = 10, entry_type: str = "all") -> List[Dict[str, Any]]:
+    def search_api(self, query: str, limit: int = 10, entry_type: str = "all", book: str = "all", side: str = "all") -> List[Dict[str, Any]]:
         """
         精确搜索 API/事件（利用结构化 JSON 数据）
         
@@ -644,11 +650,23 @@ class DocsReader:
                     scores.setdefault(unique_key, 0)
                     scores[unique_key] += min(desc_hits * 3.0, 8.0)
         
-        # 过滤类型
+        # 过滤类型、手册与端侧
         if entry_type != "all":
             scores = {
                 uk: score for uk, score in scores.items()
                 if self._api_entries[uk].entry_type == entry_type
+            }
+        if book and book != "all":
+            b_low = book.lower()
+            scores = {
+                uk: score for uk, score in scores.items()
+                if self._api_entries[uk].book.lower() == b_low
+            }
+        if side and side != "all":
+            s_target = "服务端" if side.lower() == "server" else "客户端" if side.lower() == "client" else side
+            scores = {
+                uk: score for uk, score in scores.items()
+                if s_target in self._api_entries[uk].side
             }
         
         # 排序并返回
@@ -660,6 +678,7 @@ class DocsReader:
             results.append({
                 "name": entry.name,
                 "type": entry.entry_type,
+                "book": entry.book,
                 "side": entry.side,
                 "category": entry.category,
                 "desc": entry.desc,
@@ -821,19 +840,29 @@ class DocsReader:
         """获取结构化 API/事件总条目数，包含未分类条目。"""
         return self._total_api_entries
 
-    def browse_api_category(self, category: str, entry_type: str = "all") -> List[Dict[str, str]]:
+    def get_api_books(self) -> Dict[str, int]:
+        counts: Dict[str, int] = {}
+        for entry in self._api_entries.values():
+            counts[entry.book] = counts.get(entry.book, 0) + 1
+        return counts
+
+    def browse_api_category(self, category: str, entry_type: str = "all", book: str = "all") -> List[Dict[str, str]]:
         """按分类浏览API/事件，返回该分类下所有条目的简要信息"""
         results = []
         cat_lower = category.lower()
+        b_low = book.lower() if book and book != "all" else ""
         for entry in self._api_entries.values():
             if not entry.category:
                 continue
             if entry_type != "all" and entry.entry_type != entry_type:
                 continue
+            if b_low and entry.book.lower() != b_low:
+                continue
             if cat_lower in entry.category.lower():
                 results.append({
                     "name": entry.name,
                     "type": entry.entry_type,
+                    "book": entry.book,
                     "side": entry.side,
                     "category": entry.category,
                     "desc": entry.desc[:60],
@@ -841,23 +870,15 @@ class DocsReader:
         results.sort(key=lambda x: x["name"])
         return results
 
-    def generate_compact_index(self, include_params: bool = False) -> str:
-        """
-        生成紧凑的 API/事件索引，按分类组织。
-        设计目标：让 LLM 直接看到所有 API 名称+简述，用自身语义能力匹配，
-        而不是依赖关键词搜索引擎的 EN_TO_CN_MAP 做中英翻译。
-
-        Args:
-            include_params: 是否包含参数签名（True 时 tokens 更多但信息更完整）
-
-        Returns:
-            按分类组织的紧凑索引字符串
-        """
-        # 按分类组织 entries
+    def generate_compact_index(self, include_params: bool = False, book: Optional[str] = None) -> str:
+        """生成紧凑的 API/事件索引，可按手册 book 筛选。"""
         categorized: Dict[str, List[ApiEntry]] = {}
         uncategorized: List[ApiEntry] = []
+        b_low = book.lower() if book and book != "all" else ""
 
         for entry in self._api_entries.values():
+            if b_low and entry.book.lower() != b_low:
+                continue
             if entry.category:
                 cat = entry.category
                 if cat not in categorized:
@@ -948,22 +969,15 @@ class DocsReader:
 
         return "\n".join(lines)
 
-    def get_api_detail(self, name: str) -> Optional[Dict[str, Any]]:
+    def get_api_detail(self, name: str, book: Optional[str] = None) -> Optional[Dict[str, Any]]:
         """
-        按精确名称获取 API/事件的完整详情。
-        用于 LLM 通过紧凑索引找到 API 名后获取完整签名。
-
-        Args:
-            name: API/事件的精确名称
-
-        Returns:
-            完整的 API 详情字典，或 None
+        按精确名称获取 API/事件的完整详情（支持按手册 book 过滤）。
         """
-        # 先精确匹配
         name_lower = name.lower()
+        b_low = book.lower() if book and book != "all" else ""
         matches = []
         for uk, entry in self._api_entries.items():
-            if entry.name.lower() == name_lower:
+            if entry.name.lower() == name_lower and (not b_low or entry.book.lower() == b_low):
                 matches.append(entry)
 
         if not matches:
@@ -974,6 +988,7 @@ class DocsReader:
             result = {
                 "name": entry.name,
                 "type": entry.entry_type,
+                "book": entry.book,
                 "side": entry.side,
                 "category": entry.category,
                 "desc": entry.desc,
@@ -1375,34 +1390,14 @@ _docs_reader: Optional[DocsReader] = None
 
 
 def get_docs_reader(docs_path: str = "docs") -> DocsReader:
-    """获取文档读取器实例（单例模式）"""
+    """获取文档读取器实例（单例模式；教程直接从 docs/教程/ 加载）"""
     global _docs_reader
     if _docs_reader is None:
-        # 自动检测网易官方教程文档路径
-        guide_root = _find_guide_root()
-        _docs_reader = DocsReader(docs_path, guide_root=guide_root)
+        env_docs = os.environ.get("MODSDK_DOCS_PATH")
+        effective_path = env_docs if env_docs and docs_path == "docs" else docs_path
+        _docs_reader = DocsReader(effective_path)
         _docs_reader.load_all_docs()
     return _docs_reader
-
-
-def _find_guide_root() -> str:
-    """只从显式配置或仓库内 input 目录加载教程，避免机器路径耦合。"""
-    project_root = Path(__file__).parent.parent
-    candidates = [
-        os.environ.get("MODSDK_WIKI_PATH", ""),
-        str(project_root / "input"),
-    ]
-
-    for index, path in enumerate(candidates):
-        candidate = Path(path) if path else None
-        if candidate and candidate.is_dir():
-            resolved = str(candidate.resolve())
-            source = "MODSDK_WIKI_PATH 离线快照" if index == 0 else "仓库内 input/ 离线快照"
-            print("[DocsReader] 找到官方教程文档（{}）".format(source), file=sys.stderr)
-            return resolved
-
-    print("[DocsReader] 未找到官方教程文档，跳过教程加载", file=sys.stderr)
-    return ""
 
 
 def reload_docs() -> None:

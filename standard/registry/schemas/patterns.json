@@ -1,0 +1,83 @@
+{
+  "schema_version": "2.0",
+  "target_version": "3.11",
+  "patterns": [
+    {
+      "id": "cross_side_events",
+      "title": "跨端权威事件通信",
+      "tags": ["architecture", "multiplayer", "server", "client"],
+      "description": "客户端发送操作意图，服务端校验权限与状态后定向回传结果。",
+      "files": {
+        "behavior_pack/demo_Script/serverSystem.py": "# -*- coding: utf-8 -*-\nimport mod.server.extraServerApi as serverApi\n\nServerSystem = serverApi.GetServerSystemCls()\n\n\nclass DemoServerSystem(ServerSystem):\n    def __init__(self, namespace, systemName):\n        ServerSystem.__init__(self, namespace, systemName)\n        self.ListenForEvent(namespace, \"DemoClientSystem\", \"ClientActionRequest\", self, self.on_client_request)\n\n    def on_client_request(self, args):\n        player_id = args.get(\"__id__\")\n        if not player_id:\n            return\n        self.NotifyToClient(player_id, \"ServerActionResult\", {\"ok\": True})\n",
+        "behavior_pack/demo_Script/clientSystem.py": "# -*- coding: utf-8 -*-\nimport mod.client.extraClientApi as clientApi\n\nClientSystem = clientApi.GetClientSystemCls()\n\n\nclass DemoClientSystem(ClientSystem):\n    def __init__(self, namespace, systemName):\n        ClientSystem.__init__(self, namespace, systemName)\n        self.ListenForEvent(namespace, \"DemoServerSystem\", \"ServerActionResult\", self, self.on_server_result)\n\n    def send_action(self, action_name):\n        self.NotifyToServer(\"ClientActionRequest\", {\"action\": action_name})\n\n    def on_server_result(self, args):\n        if args.get(\"ok\"):\n            pass\n"
+      }
+    },
+    {
+      "id": "worldgen_data_driven",
+      "title": "3.11 数据驱动世界生成最小闭环 (含 beardifier)",
+      "tags": ["3.11", "worldgen", "netease_worldgen", "dimension"],
+      "description": "dm500 维度入口 + terrain_settings + biome_source 完整闭环，可叠加 Jigsaw 结构贴地。",
+      "files": {
+        "behavior_pack/netease_dimension/dm500.json": "{\n  \"format_version\": \"1.21.120\",\n  \"netease:dimension_info\": {\n    \"components\": {\n      \"netease:dimension_type\": \"minecraft:overworld\",\n      \"netease:height\": {\n        \"min\": -64,\n        \"max\": 256\n      },\n      \"netease:generator\": {\n        \"type\": \"data_driven\",\n        \"terrain_settings\": \"demo:main_terrain\",\n        \"biome_source\": \"demo:main_biomes\"\n      }\n    }\n  }\n}\n",
+        "behavior_pack/netease_worldgen/terrain_settings/main_terrain.json": "{\n  \"format_version\": \"1.21.120\",\n  \"netease:terrain_settings\": {\n    \"description\": {\n      \"identifier\": \"demo:main_terrain\"\n    },\n    \"sea_level\": 63,\n    \"cell_size\": {\n      \"x\": 4,\n      \"y\": 8,\n      \"z\": 4\n    },\n    \"fill_block\": \"minecraft:stone\",\n    \"fluid_block\": \"minecraft:water\",\n    \"router\": {\n      \"final_density\": {\n        \"type\": \"add\",\n        \"left\": {\n          \"type\": \"gradient\",\n          \"axis\": \"y\",\n          \"tiling\": \"clamp_to_edge\",\n          \"from_coordinate\": 40,\n          \"to_coordinate\": 90,\n          \"from_value\": 1.0,\n          \"to_value\": -1.0\n        },\n        \"right\": {\n          \"type\": \"beardifier\"\n        }\n      }\n    }\n  }\n}\n",
+        "behavior_pack/netease_worldgen/biome_sources/main_biomes.json": "{\n  \"format_version\": \"1.21.120\",\n  \"netease:biome_source\": {\n    \"description\": {\n      \"identifier\": \"demo:main_biomes\"\n    },\n    \"placement\": {\n      \"source\": {\n        \"type\": \"fixed\",\n        \"biome\": \"minecraft:plains\"\n      }\n    }\n  }\n}\n"
+      }
+    },
+    {
+      "id": "connected_texture_glass",
+      "title": "3.11 连接纹理无缝玻璃跨包闭环",
+      "tags": ["3.11", "connected_texture", "block", "terrain_texture"],
+      "description": "1.21.130 行为包 netease:connected_texture 与资源包 terrain_texture.json netease:ct_layout 联动。",
+      "files": {
+        "behavior_pack/netease_blocks/ct_glass.json": "{\n  \"format_version\": \"1.21.130\",\n  \"minecraft:block\": {\n    \"description\": {\n      \"identifier\": \"demo:ct_glass\",\n      \"menu_category\": {\n        \"category\": \"construction\"\n      }\n    },\n    \"components\": {\n      \"minecraft:geometry\": \"minecraft:geometry.full_block\",\n      \"minecraft:material_instances\": {\n        \"*\": {\n          \"texture\": \"demo_ct_glass_base\",\n          \"render_method\": \"blend\"\n        }\n      },\n      \"netease:connected_texture\": {\n        \"material_instances\": {\n          \"*\": \"demo_ct_glass_sheet\"\n        },\n        \"connects_to\": [\n          \"demo:ct_glass\",\n          \"minecraft:glass\"\n        ]\n      }\n    }\n  }\n}\n",
+        "resource_pack/textures/terrain_texture.json": "{\n  \"resource_pack_name\": \"demo_rp\",\n  \"texture_name\": \"atlas.terrain\",\n  \"texture_data\": {\n    \"demo_ct_glass_base\": {\n      \"textures\": \"textures/blocks/ct_glass_base\"\n    },\n    \"demo_ct_glass_sheet\": {\n      \"textures\": \"textures/blocks/ct_glass_sheet\",\n      \"netease:ct_layout\": \"omnidirectional\"\n    }\n  }\n}\n"
+      }
+    },
+    {
+      "id": "physx_moving_platform",
+      "title": "3.11 PhysX 移动平台摩擦联动与客户端视觉平滑",
+      "tags": ["3.11", "physx", "friction", "smoothing"],
+      "description": "运动学平台启用 SetPlayerSurfaceFriction + 自适应 SetRemoteVisualSync + 客户端 buffered 平滑。",
+      "files": {
+        "behavior_pack/demo_Script/platformServer.py": "# -*- coding: utf-8 -*-\nimport mod.server.extraServerApi as serverApi\n\nCF = serverApi.GetEngineCompFactory()\n\n\ndef configure_platform(entity_id):\n    physx = CF.CreatePhysx(entity_id)\n    if physx.SetPlayerSurfaceFriction(True, 0.5, 200.0):\n        physx.SetMaxStaticFrictionForce(150.0)\n    physx.SetRemoteVisualSync(80.0, 10, {\"adaptive\": True, \"adaptiveStrength\": 1.0})\n",
+        "behavior_pack/demo_Script/platformClient.py": "# -*- coding: utf-8 -*-\nimport mod.client.extraClientApi as clientApi\n\nCF = clientApi.GetEngineCompFactory()\n\n\ndef enable_smoothing(entity_id):\n    physx = CF.CreatePhysx(entity_id)\n    return physx.SetClientVisualSmoothing(True, {\n        \"renderMode\": \"skeleton\",\n        \"boneName\": \"helm_pose\",\n        \"smoothingMode\": \"buffered\",\n        \"bufferDelayMs\": 130.0,\n        \"smoothPosition\": True,\n        \"smoothRotation\": True,\n        \"snapDistance\": 999.0,\n    })\n"
+      }
+    },
+    {
+      "id": "client_render_optimization",
+      "title": "3.11 客户端批量可见性裁剪与动画冻结",
+      "tags": ["3.11", "performance", "render", "client"],
+      "description": "使用 GetClientEntityRenderVisibleBulk 跳过屏外计算，并对静态装饰冻结动画。",
+      "files": {
+        "behavior_pack/demo_Script/renderOptClient.py": "# -*- coding: utf-8 -*-\nimport mod.client.extraClientApi as clientApi\n\nClientSystem = clientApi.GetClientSystemCls()\nCF = clientApi.GetEngineCompFactory()\n\n\nclass RenderOptClientSystem(ClientSystem):\n    def update_decor_entities(self, entity_ids):\n        visible_map = self.GetClientEntityRenderVisibleBulk(entity_ids)\n        if visible_map is None:\n            return\n        for eid in entity_ids:\n            render_comp = CF.CreateActorRender(eid)\n            is_visible = visible_map.get(eid) is not False\n            render_comp.SetFreezeAnimation(not is_visible)\n"
+      }
+    },
+    {
+      "id": "dynamic_redstone_source",
+      "title": "3.11 动态红石源强度与区块重载恢复",
+      "tags": ["3.11", "redstone", "server", "persistence"],
+      "description": "SetRedstoneSourceStrength 不存档，通过 ChunkLoadedServerEvent 恢复。",
+      "files": {
+        "behavior_pack/demo_Script/redstoneServer.py": "# -*- coding: utf-8 -*-\nimport mod.server.extraServerApi as serverApi\n\nCF = serverApi.GetEngineCompFactory()\n\n\ndef set_source_strength(level_id, dim_id, pos, strength):\n    clamped = max(0, min(15, int(strength)))\n    comp = CF.CreateRedStone(level_id)\n    return comp.SetRedstoneSourceStrength(dim_id, pos, clamped)\n"
+      }
+    },
+    {
+      "id": "first_use_interaction",
+      "title": "3.11 交互事件 isFirstUse 去重范式",
+      "tags": ["3.11", "event", "interaction", "isFirstUse"],
+      "description": "监听 ClientItemUseOnEvent 时使用官方 entityId 字段并用 isFirstUse 过滤长按连发。",
+      "files": {
+        "behavior_pack/demo_Script/interactClient.py": "# -*- coding: utf-8 -*-\nimport mod.client.extraClientApi as clientApi\n\nClientSystem = clientApi.GetClientSystemCls()\n\n\nclass InteractClientSystem(ClientSystem):\n    def __init__(self, namespace, systemName):\n        ClientSystem.__init__(self, namespace, systemName)\n        self.ListenForEvent(\n            clientApi.GetEngineNamespace(),\n            clientApi.GetEngineSystemName(),\n            \"ClientItemUseOnEvent\",\n            self,\n            self.on_item_use_on,\n        )\n\n    def on_item_use_on(self, args):\n        if not args.get(\"isFirstUse\", True):\n            return\n        player_id = args.get(\"entityId\")\n        if player_id:\n            pass\n"
+      }
+    },
+    {
+      "id": "modpc_live_probe",
+      "title": "配合 ModPC-MCP-Tool 的 3.11 实机验证探针",
+      "tags": ["3.11", "modpc", "probe", "testing"],
+      "description": "可直接投喂给 MCNeteaseDevs/ModPC-MCP-Tool execute_script 的轻量实机验收脚本。",
+      "files": {
+        "probe_311.py": "# -*- coding: utf-8 -*-\nimport mod.server.extraServerApi as serverApi\n\n\ndef probe_worldgen_and_states(level_id, dim_id, pos):\n    block_comp = serverApi.GetEngineCompFactory().CreateBlockState(level_id)\n    states = block_comp.GetBlockStates(pos, dim_id)\n    return {\"dimension\": dim_id, \"pos\": pos, \"states\": states}\n"
+      }
+    }
+  ]
+}

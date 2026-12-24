@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/SliderOptionId.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/SliderOptionId.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  SliderOptionId
+# SliderOptionId
 
 class in mod.common.minecraftEnum
 
@@ -26,5 +27,4 @@ class SliderOptionId(object):
 	GAMMA = "GAMMA"												#视频->亮度 范围:0-1
 	INTERFACE_OPACITY = "INTERFACE_OPACITY"						#视频->HUD 不透明度 范围:0-1
 	FIELD_OF_VIEW = "FIELD_OF_VIEW"								#视频->视野 范围:30-110
-
 ```

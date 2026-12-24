@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/PxActorFlag.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/PxActorFlag.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  PxActorFlag
+# PxActorFlag
 
 class in mod.common.minecraftEnum
 
@@ -16,5 +17,4 @@ class in mod.common.minecraftEnum
 class PxActorFlag(object):
     eDISABLE_GRAVITY = (1 << 1)     # 禁用重力
     eDISABLE_SIMULATION = (1 << 3)  # 禁用物理模拟
-
 ```

@@ -1,328 +1,782 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "rules": [
     {
       "id": "UI-PATH-001",
       "title": "控件路径与 asXxx 目标类型必须一致",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "critical",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["Python 通过 GetBaseUIControl 和 asXxx 访问 JSON 控件"],
-      "do": ["从 JSON 控件树解析真实路径和类型", "让 asButton、asTextEditBox、asItemRenderer、asScrollView 与目标节点类型一致"],
-      "avoid": ["只凭变量名猜控件类型", "忽略 asXxx 类型不符时返回 None"],
-      "positive_examples": ["button 节点路径调用 asButton()"],
-      "negative_examples": ["panel 路径直接调用 asTextEditBox()"],
-      "keywords": ["GetBaseUIControl", "asButton", "asTextEditBox", "asScrollView", "路径类型"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "Python 通过 GetBaseUIControl 和 asXxx 访问 JSON 控件"
+      ],
+      "do": [
+        "从 JSON 控件树解析真实路径和类型",
+        "让 asButton、asTextEditBox、asItemRenderer、asScrollView 与目标节点类型一致"
+      ],
+      "avoid": [
+        "只凭变量名猜控件类型",
+        "忽略 asXxx 类型不符时返回 None"
+      ],
+      "positive_examples": [
+        "button 节点路径调用 asButton()"
+      ],
+      "negative_examples": [
+        "panel 路径直接调用 asTextEditBox()"
+      ],
+      "keywords": [
+        "GetBaseUIControl",
+        "asButton",
+        "asTextEditBox",
+        "asScrollView",
+        "路径类型"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-LIFE-001",
       "title": "创建 UI 前必须完成注册",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "critical",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["调用 CreateUI 或 PushScreen 创建自定义 UI"],
-      "do": ["先调用 RegisterUI 并检查注册结果", "保证 uiScreenDef 指向 namespace.screenName"],
-      "avoid": ["未注册即创建", "把某个事件回调误写成官方唯一合法注册位置"],
-      "positive_examples": ["RegisterUI 成功后调用 CreateUI"],
-      "negative_examples": ["构造函数中未注册便调用 PushScreen"],
-      "keywords": ["RegisterUI", "CreateUI", "PushScreen", "uiScreenDef", "生命周期"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "调用 CreateUI 或 PushScreen 创建自定义 UI"
+      ],
+      "do": [
+        "先调用 RegisterUI 并检查注册结果",
+        "保证 uiScreenDef 指向 namespace.screenName"
+      ],
+      "avoid": [
+        "未注册即创建",
+        "把某个事件回调误写成官方唯一合法注册位置"
+      ],
+      "positive_examples": [
+        "RegisterUI 成功后调用 CreateUI"
+      ],
+      "negative_examples": [
+        "构造函数中未注册便调用 PushScreen"
+      ],
+      "keywords": [
+        "RegisterUI",
+        "CreateUI",
+        "PushScreen",
+        "uiScreenDef",
+        "生命周期"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-LIFE-002",
       "title": "PushScreen 后等待 ScreenNode.Create 再操作控件",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "critical",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["界面由 PushScreen 创建"],
-      "do": ["在 ScreenNode.Create 生命周期或其后访问控件"],
-      "avoid": ["在 PushScreen 返回后立即读取控件", "用固定延迟秒数替代 Create 生命周期"],
-      "positive_examples": ["在 Create 中完成路径查询和事件绑定"],
-      "negative_examples": ["PushScreen 下一行立即调用 GetBaseUIControl"],
-      "keywords": ["PushScreen", "ScreenNode.Create", "异步创建", "控件操作"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "界面由 PushScreen 创建"
+      ],
+      "do": [
+        "在 ScreenNode.Create 生命周期或其后访问控件"
+      ],
+      "avoid": [
+        "在 PushScreen 返回后立即读取控件",
+        "用固定延迟秒数替代 Create 生命周期"
+      ],
+      "positive_examples": [
+        "在 Create 中完成路径查询和事件绑定"
+      ],
+      "negative_examples": [
+        "PushScreen 下一行立即调用 GetBaseUIControl"
+      ],
+      "keywords": [
+        "PushScreen",
+        "ScreenNode.Create",
+        "异步创建",
+        "控件操作"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-SCROLL-001",
       "title": "ScrollView 内容路径按当前输入模式重新获取",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "error",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["代码访问 ScrollView 内容或其子控件路径"],
-      "do": ["每次使用前调用 GetScrollViewContentPath", "确需固定路径时在 JSON 显式设置受支持的触控变量"],
-      "avoid": ["永久缓存内容路径", "假设触控模式和键鼠模式路径相同"],
-      "positive_examples": ["操作子控件前重新获取 content path"],
-      "negative_examples": ["初始化时缓存一次 content path 后永久复用"],
-      "keywords": ["ScrollView", "GetScrollViewContentPath", "touch", "键鼠", "动态路径"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "代码访问 ScrollView 内容或其子控件路径"
+      ],
+      "do": [
+        "每次使用前调用 GetScrollViewContentPath",
+        "确需固定路径时在 JSON 显式设置受支持的触控变量"
+      ],
+      "avoid": [
+        "永久缓存内容路径",
+        "假设触控模式和键鼠模式路径相同"
+      ],
+      "positive_examples": [
+        "操作子控件前重新获取 content path"
+      ],
+      "negative_examples": [
+        "初始化时缓存一次 content path 后永久复用"
+      ],
+      "keywords": [
+        "ScrollView",
+        "GetScrollViewContentPath",
+        "touch",
+        "键鼠",
+        "动态路径"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-DYNAMIC-001",
       "title": "批量创建动态控件后统一刷新",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "warning",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["同一批次调用多次 CreateChildControl 或 SetVisible"],
-      "do": ["批处理期间使用 forceUpdate=False", "批次结束后调用一次 UpdateScreen"],
-      "avoid": ["循环内每项同步刷新", "同一帧多次调用 UpdateScreen(True)"],
-      "positive_examples": ["创建全部子控件后统一 UpdateScreen(True)"],
-      "negative_examples": ["每次 CreateChildControl 都强制刷新"],
-      "keywords": ["CreateChildControl", "forceUpdate", "UpdateScreen", "批量创建"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "同一批次调用多次 CreateChildControl 或 SetVisible"
+      ],
+      "do": [
+        "批处理期间使用 forceUpdate=False",
+        "批次结束后调用一次 UpdateScreen"
+      ],
+      "avoid": [
+        "循环内每项同步刷新",
+        "同一帧多次调用 UpdateScreen(True)"
+      ],
+      "positive_examples": [
+        "创建全部子控件后统一 UpdateScreen(True)"
+      ],
+      "negative_examples": [
+        "每次 CreateChildControl 都强制刷新"
+      ],
+      "keywords": [
+        "CreateChildControl",
+        "forceUpdate",
+        "UpdateScreen",
+        "批量创建"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-SCROLL-002",
       "title": "ScrollView 回调隐藏祖先时禁止同步强刷",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "critical",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["ScrollView 内容按钮回调隐藏 ScrollView 或其祖先"],
-      "do": ["使用 SetVisible(..., False)", "确需刷新时通过定时器延后 UpdateScreen"],
-      "avoid": ["在该回调内以 forceUpdate=True 同步隐藏滚动区或祖先"],
-      "positive_examples": ["先关闭可见状态的强刷，再在后续调度刷新"],
-      "negative_examples": ["按钮回调中 SetVisible(False, True) 隐藏 ScrollView 父节点"],
-      "keywords": ["ScrollView", "SetVisible", "forceUpdate", "按钮回调", "滚动异常"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "ScrollView 内容按钮回调隐藏 ScrollView 或其祖先"
+      ],
+      "do": [
+        "使用 SetVisible(..., False)",
+        "确需刷新时通过定时器延后 UpdateScreen"
+      ],
+      "avoid": [
+        "在该回调内以 forceUpdate=True 同步隐藏滚动区或祖先"
+      ],
+      "positive_examples": [
+        "先关闭可见状态的强刷，再在后续调度刷新"
+      ],
+      "negative_examples": [
+        "按钮回调中 SetVisible(False, True) 隐藏 ScrollView 父节点"
+      ],
+      "keywords": [
+        "ScrollView",
+        "SetVisible",
+        "forceUpdate",
+        "按钮回调",
+        "滚动异常"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-EDIT-001",
       "title": "EditBox 访问路径必须指向真实 edit_box",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "critical",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["调用 asTextEditBox、GetEditText 或 SetEditText"],
-      "do": ["查询 edit_box 节点自身路径", "隐藏复合树显示并刷新后再获取输入框"],
-      "avoid": ["对输入框容器或 Label 调用 asTextEditBox", "忽略转换返回 None"],
-      "positive_examples": ["/overlay/input 路径对应 edit_box 并调用 asTextEditBox()"],
-      "negative_examples": ["/overlay 路径为 panel 却调用 asTextEditBox()"],
-      "keywords": ["EditBox", "edit_box", "asTextEditBox", "GetEditText", "路径"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "调用 asTextEditBox、GetEditText 或 SetEditText"
+      ],
+      "do": [
+        "查询 edit_box 节点自身路径",
+        "隐藏复合树显示并刷新后再获取输入框"
+      ],
+      "avoid": [
+        "对输入框容器或 Label 调用 asTextEditBox",
+        "忽略转换返回 None"
+      ],
+      "positive_examples": [
+        "/overlay/input 路径对应 edit_box 并调用 asTextEditBox()"
+      ],
+      "negative_examples": [
+        "/overlay 路径为 panel 却调用 asTextEditBox()"
+      ],
+      "keywords": [
+        "EditBox",
+        "edit_box",
+        "asTextEditBox",
+        "GetEditText",
+        "路径"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-HUD-001",
       "title": "HUD 层级在 CreateUI 时通过 isHud 确定",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "critical",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["创建不屏蔽游戏操作的常驻 HUD"],
-      "do": ["调用 CreateUI 时传入 isHud=1", "在创建前确定输入模式和层级需求"],
-      "avoid": ["先按普通 UI 创建再调用 SetIsHud 修正层级"],
-      "positive_examples": ["CreateUI(namespace, key, {\"isHud\": 1})"],
-      "negative_examples": ["CreateUI 后再 SetIsHud(1) 并期待层级改变"],
-      "keywords": ["HUD", "isHud", "CreateUI", "SetIsHud", "层级"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "创建不屏蔽游戏操作的常驻 HUD"
+      ],
+      "do": [
+        "调用 CreateUI 时传入 isHud=1",
+        "在创建前确定输入模式和层级需求"
+      ],
+      "avoid": [
+        "先按普通 UI 创建再调用 SetIsHud 修正层级"
+      ],
+      "positive_examples": [
+        "CreateUI(namespace, key, {\"isHud\": 1})"
+      ],
+      "negative_examples": [
+        "CreateUI 后再 SetIsHud(1) 并期待层级改变"
+      ],
+      "keywords": [
+        "HUD",
+        "isHud",
+        "CreateUI",
+        "SetIsHud",
+        "层级"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-SCALE-001",
       "title": "绑定实体 UI 开启自动缩放时使用百分比布局",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "error",
       "enforcement": "warn",
       "authority": "official_doc",
-      "conditions": ["CreateUI 绑定实体或世界坐标且 autoScale 开启"],
-      "do": ["在根节点下设置承载 panel", "需要缩放的节点使用百分比属性"],
-      "avoid": ["在该条件下用固定尺寸替代全部可缩放节点", "把此规则扩展成所有 UI 必须百分比"],
-      "positive_examples": ["绑定实体 UI 的缩放内容挂在百分比 panel 下"],
-      "negative_examples": ["autoScale 开启但内容全部使用固定尺寸"],
-      "keywords": ["autoScale", "绑定实体", "百分比", "panel", "缩放"],
-      "source_ids": ["netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "CreateUI 绑定实体或世界坐标且 autoScale 开启"
+      ],
+      "do": [
+        "在根节点下设置承载 panel",
+        "需要缩放的节点使用百分比属性"
+      ],
+      "avoid": [
+        "在该条件下用固定尺寸替代全部可缩放节点",
+        "把此规则扩展成所有 UI 必须百分比"
+      ],
+      "positive_examples": [
+        "绑定实体 UI 的缩放内容挂在百分比 panel 下"
+      ],
+      "negative_examples": [
+        "autoScale 开启但内容全部使用固定尺寸"
+      ],
+      "keywords": [
+        "autoScale",
+        "绑定实体",
+        "百分比",
+        "panel",
+        "缩放"
+      ],
+      "source_ids": [
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-ARCH-001",
       "title": "稳定视觉结构由 JSON 管理",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "warning",
       "enforcement": "guide",
       "authority": "curated_policy",
-      "conditions": ["Screen、页面、Overlay、Drawer、viewport、Dock 或固定 Button 的结构稳定"],
-      "do": ["由 JSON 定义稳定控件树、锚点、状态和宏观几何", "Python 只管理状态、动态实例、绑定和生命周期"],
-      "avoid": ["在渲染或绑定期反复写稳定根绝对矩形", "让 Python 逐控件补偿固定前景位置"],
-      "positive_examples": ["JSON 定义固定 Button 四态，Python 只绑定动作"],
-      "negative_examples": ["每次刷新都由 Python 移动固定标题和按钮"],
-      "keywords": ["JSON-first", "稳定结构", "职责分离", "宏观布局", "Python"],
-      "source_ids": ["curated-modsdk-engineering-practices"],
-      "detector": null
+      "conditions": [
+        "Screen、页面、Overlay、Drawer、viewport、Dock 或固定 Button 的结构稳定"
+      ],
+      "do": [
+        "由 JSON 定义稳定控件树、锚点、状态和宏观几何",
+        "Python 只管理状态、动态实例、绑定和生命周期"
+      ],
+      "avoid": [
+        "在渲染或绑定期反复写稳定根绝对矩形",
+        "让 Python 逐控件补偿固定前景位置"
+      ],
+      "positive_examples": [
+        "JSON 定义固定 Button 四态，Python 只绑定动作"
+      ],
+      "negative_examples": [
+        "每次刷新都由 Python 移动固定标题和按钮"
+      ],
+      "keywords": [
+        "JSON-first",
+        "稳定结构",
+        "职责分离",
+        "宏观布局",
+        "Python"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-PERCENT-001",
       "title": "百分比 offset 区分父级比例与自身轴比例",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json"
+      ],
       "severity": "warning",
       "enforcement": "warn",
       "authority": "runtime_evidence",
-      "conditions": ["JSON UI offset 使用百分比表达式"],
-      "do": ["父级同轴轨道使用裸百分比", "只有依赖控件自身宽高时使用带轴百分比并说明意图"],
-      "avoid": ["混淆父级比例和自身尺寸比例", "把该实机规则表述为 目标版本官方文档强制项"],
-      "positive_examples": ["父级横向轨道使用 50%", "依赖自身高度的表达式使用 y 轴百分比"],
-      "negative_examples": ["需要父级轨道却使用自身轴百分比"],
-      "keywords": ["百分比", "offset", "%x", "%y", "父级", "自身尺寸"],
-      "source_ids": ["cross-project-runtime-findings"],
-      "detector": null
+      "conditions": [
+        "JSON UI offset 使用百分比表达式"
+      ],
+      "do": [
+        "父级同轴轨道使用裸百分比",
+        "只有依赖控件自身宽高时使用带轴百分比并说明意图"
+      ],
+      "avoid": [
+        "混淆父级比例和自身尺寸比例",
+        "把该实机规则表述为 目标版本官方文档强制项"
+      ],
+      "positive_examples": [
+        "父级横向轨道使用 50%",
+        "依赖自身高度的表达式使用 y 轴百分比"
+      ],
+      "negative_examples": [
+        "需要父级轨道却使用自身轴百分比"
+      ],
+      "keywords": [
+        "百分比",
+        "offset",
+        "%x",
+        "%y",
+        "父级",
+        "自身尺寸"
+      ],
+      "source_ids": [
+        "cross-project-runtime-findings"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-POOL-001",
       "title": "动态复合控件采用两阶段高水位池",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "warning",
       "enforcement": "guide",
       "authority": "curated_policy",
-      "conditions": ["ScrollView 展示带文本、Renderer、状态或命中层的可变复合条目"],
-      "do": ["第一阶段创建或复用实例并布局动态根", "刷新后第二阶段访问后代并绑定数据", "数据下降时关闭多余实例及后代触摸"],
-      "avoid": ["创建后未刷新便访问动态后代", "复用实例时保留旧内容或旧热区"],
-      "positive_examples": ["补足实例、UpdateScreen、再绑定 Renderer"],
-      "negative_examples": ["每轮删除重建全部动态卡并立即查后代"],
-      "keywords": ["高水位池", "动态控件", "两阶段", "Renderer", "复用"],
-      "source_ids": ["curated-modsdk-engineering-practices"],
-      "detector": null
+      "conditions": [
+        "ScrollView 展示带文本、Renderer、状态或命中层的可变复合条目"
+      ],
+      "do": [
+        "第一阶段创建或复用实例并布局动态根",
+        "刷新后第二阶段访问后代并绑定数据",
+        "数据下降时关闭多余实例及后代触摸"
+      ],
+      "avoid": [
+        "创建后未刷新便访问动态后代",
+        "复用实例时保留旧内容或旧热区"
+      ],
+      "positive_examples": [
+        "补足实例、UpdateScreen、再绑定 Renderer"
+      ],
+      "negative_examples": [
+        "每轮删除重建全部动态卡并立即查后代"
+      ],
+      "keywords": [
+        "高水位池",
+        "动态控件",
+        "两阶段",
+        "Renderer",
+        "复用"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-BUTTON-001",
       "title": "Button 能力、请求状态和物理手势分离",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "warning",
       "enforcement": "warn",
       "authority": "curated_policy",
-      "conditions": ["Button 操作会修改状态、发请求或位于可复用动态列表"],
-      "do": ["分别计算 capability 与 pending", "使用 Down 到同路径 Up 的闩锁", "Cancel、禁用、隐藏和销毁时清理闩锁"],
-      "avoid": ["Down 即提交不可逆副作用", "仅凭已绑定推断当前可点击", "让一次手势重复发送请求"],
-      "positive_examples": ["enabled 时 Down 置闩锁，同路径 Up 消费一次"],
-      "negative_examples": ["Down 和 Up 分别发送同一个业务请求"],
-      "keywords": ["Button", "capability", "pending", "Down", "Up", "Cancel", "闩锁"],
-      "source_ids": ["curated-modsdk-engineering-practices"],
-      "detector": null
+      "conditions": [
+        "Button 操作会修改状态、发请求或位于可复用动态列表"
+      ],
+      "do": [
+        "分别计算 capability 与 pending",
+        "使用 Down 到同路径 Up 的闩锁",
+        "Cancel、禁用、隐藏和销毁时清理闩锁"
+      ],
+      "avoid": [
+        "Down 即提交不可逆副作用",
+        "仅凭已绑定推断当前可点击",
+        "让一次手势重复发送请求"
+      ],
+      "positive_examples": [
+        "enabled 时 Down 置闩锁，同路径 Up 消费一次"
+      ],
+      "negative_examples": [
+        "Down 和 Up 分别发送同一个业务请求"
+      ],
+      "keywords": [
+        "Button",
+        "capability",
+        "pending",
+        "Down",
+        "Up",
+        "Cancel",
+        "闩锁"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-OVERLAY-001",
       "title": "Overlay 按完整子树事务管理",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "warning",
       "enforcement": "warn",
       "authority": "curated_policy",
-      "conditions": ["页面包含 tooltip、抽屉、弹窗或其他独立输入子树"],
-      "do": ["默认隐藏 Overlay 父根", "显示时先显示父根并刷新，再验证后代、写内容和绑定", "关闭时先停 dismiss 触摸再隐藏并清状态"],
-      "avoid": ["仅用 alpha 代替整体隐藏", "父根未挂载时提前访问后代", "关闭后保留旧热区或定时器"],
-      "positive_examples": ["父根可见、刷新、绑定，关闭时反向清理"],
-      "negative_examples": ["透明 Overlay 仍保持全屏触摸"],
-      "keywords": ["Overlay", "tooltip", "drawer", "弹窗", "完整子树", "触摸"],
-      "source_ids": ["curated-modsdk-engineering-practices"],
-      "detector": null
+      "conditions": [
+        "页面包含 tooltip、抽屉、弹窗或其他独立输入子树"
+      ],
+      "do": [
+        "默认隐藏 Overlay 父根",
+        "显示时先显示父根并刷新，再验证后代、写内容和绑定",
+        "关闭时先停 dismiss 触摸再隐藏并清状态"
+      ],
+      "avoid": [
+        "仅用 alpha 代替整体隐藏",
+        "父根未挂载时提前访问后代",
+        "关闭后保留旧热区或定时器"
+      ],
+      "positive_examples": [
+        "父根可见、刷新、绑定，关闭时反向清理"
+      ],
+      "negative_examples": [
+        "透明 Overlay 仍保持全屏触摸"
+      ],
+      "keywords": [
+        "Overlay",
+        "tooltip",
+        "drawer",
+        "弹窗",
+        "完整子树",
+        "触摸"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-RENDER-001",
       "title": "按展示对象语义选择 Renderer",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "warning",
       "enforcement": "guide",
       "authority": "curated_policy",
-      "conditions": ["UI 需要展示物品、静态图标或实体模型"],
-      "do": ["物品使用 ItemRenderer", "静态装饰使用 image", "仅在需要实体模型动画时使用 PaperDoll", "未知对象提供可见回退"],
-      "avoid": ["用 PaperDoll 代替物品 Renderer", "在未核验兼容对象时调用实体 Renderer"],
-      "positive_examples": ["奖励物品通过 ItemRenderer 绑定"],
-      "negative_examples": ["静态图标无条件创建 PaperDoll"],
-      "keywords": ["ItemRenderer", "image", "PaperDoll", "物品", "实体模型"],
-      "source_ids": ["curated-modsdk-engineering-practices", "netease-modsdk-api-docs"],
-      "detector": null
+      "conditions": [
+        "UI 需要展示物品、静态图标或实体模型"
+      ],
+      "do": [
+        "物品使用 ItemRenderer",
+        "静态装饰使用 image",
+        "仅在需要实体模型动画时使用 PaperDoll",
+        "未知对象提供可见回退"
+      ],
+      "avoid": [
+        "用 PaperDoll 代替物品 Renderer",
+        "在未核验兼容对象时调用实体 Renderer"
+      ],
+      "positive_examples": [
+        "奖励物品通过 ItemRenderer 绑定"
+      ],
+      "negative_examples": [
+        "静态图标无条件创建 PaperDoll"
+      ],
+      "keywords": [
+        "ItemRenderer",
+        "image",
+        "PaperDoll",
+        "物品",
+        "实体模型"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices",
+        "netease-modsdk-api-docs"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-GENERATION-001",
       "title": "重复初始化和延迟回调使用 generation 隔离",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_python"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_python"
+      ],
       "severity": "warning",
       "enforcement": "guide",
       "authority": "curated_policy",
-      "conditions": ["UI 存在重复初始化、异步 Push、定时器、二次打开或常驻 HUD"],
-      "do": ["为每轮初始化分配 generation", "延迟回调同时验证 generation 和当前 Screen 身份", "失效时只清理 Python 状态"],
-      "avoid": ["永久缓存 registered 标志跳过必要重建", "让旧 generation 访问已销毁控件树"],
-      "positive_examples": ["重建后递增 generation 并清除旧 pending 与闩锁"],
-      "negative_examples": ["旧定时器在新界面实例上提交过期动作"],
-      "keywords": ["generation", "二次打开", "HUD", "timer", "异步", "失效"],
-      "source_ids": ["curated-modsdk-engineering-practices"],
-      "detector": null
+      "conditions": [
+        "UI 存在重复初始化、异步 Push、定时器、二次打开或常驻 HUD"
+      ],
+      "do": [
+        "为每轮初始化分配 generation",
+        "延迟回调同时验证 generation 和当前 Screen 身份",
+        "失效时只清理 Python 状态"
+      ],
+      "avoid": [
+        "永久缓存 registered 标志跳过必要重建",
+        "让旧 generation 访问已销毁控件树"
+      ],
+      "positive_examples": [
+        "重建后递增 generation 并清除旧 pending 与闩锁"
+      ],
+      "negative_examples": [
+        "旧定时器在新界面实例上提交过期动作"
+      ],
+      "keywords": [
+        "generation",
+        "二次打开",
+        "HUD",
+        "timer",
+        "异步",
+        "失效"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     },
     {
       "id": "UI-VISUAL-001",
       "title": "视觉中线必须由真实截图验收",
       "domain": "json_ui",
-      "sides": ["client"],
-      "artifact_types": ["ui_json", "ui_python", "mixed"],
-      "versions": ["3.9", "3.10"],
+      "sides": [
+        "client"
+      ],
+      "artifact_types": [
+        "ui_json",
+        "ui_python",
+        "mixed"
+      ],
       "severity": "info",
       "enforcement": "manual",
       "authority": "curated_policy",
-      "conditions": ["同一语义行包含字形、像素图标或混合前景"],
-      "do": ["让同一行共享 JSON 对齐舞台", "日志验证运行时矩形", "同一 GUI Scale 截图确认字形和图标视觉中线"],
-      "avoid": ["用矩形中心直接证明字形视觉居中", "把组件特定基线升级为全局常量"],
-      "positive_examples": ["矩形日志与真实截图分别完成几何和视觉验收"],
-      "negative_examples": ["只看控件框坐标便宣布像素图标居中"],
-      "keywords": ["line_stage", "视觉中线", "截图", "GUI Scale", "基线"],
-      "source_ids": ["curated-modsdk-engineering-practices"],
-      "detector": null
+      "conditions": [
+        "同一语义行包含字形、像素图标或混合前景"
+      ],
+      "do": [
+        "让同一行共享 JSON 对齐舞台",
+        "日志验证运行时矩形",
+        "同一 GUI Scale 截图确认字形和图标视觉中线"
+      ],
+      "avoid": [
+        "用矩形中心直接证明字形视觉居中",
+        "把组件特定基线升级为全局常量"
+      ],
+      "positive_examples": [
+        "矩形日志与真实截图分别完成几何和视觉验收"
+      ],
+      "negative_examples": [
+        "只看控件框坐标便宣布像素图标居中"
+      ],
+      "keywords": [
+        "line_stage",
+        "视觉中线",
+        "截图",
+        "GUI Scale",
+        "基线"
+      ],
+      "source_ids": [
+        "curated-modsdk-engineering-practices"
+      ],
+      "detector": null,
+      "min_version": "3.9",
+      "max_version": null
     }
   ]
 }

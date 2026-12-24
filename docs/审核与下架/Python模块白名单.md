@@ -1,12 +1,13 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcguide/36-%E5%AE%A1%E6%A0%B8%E4%B8%8E%E4%B8%8B%E6%9E%B6/%E8%AF%BE%E7%A8%8B07-Python%E6%A8%A1%E5%9D%97%E7%99%BD%E5%90%8D%E5%8D%95.html"
-last_modified: "Wed, 28 Oct 2026 10:10:38 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/mcguide/36-shenheyuxiajia/kecheng-07-python-mokuaibaimingdan.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
 # Python模块白名单
 
-本页由网易开发者官网白名单表格同步生成，共 456 个唯一模块。
+本页由网易开发者官网白名单表格同步生成，共 456 个精确模块路径。
 
 | 序号 | 模块 |
 | --- | --- |

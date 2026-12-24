@@ -4,8 +4,7 @@
   "status": "stable",
   "released_at": "2026-10-28",
   "scheduled_rollout_at": "2026-10-30",
-  "previous_version": "3.9",
-  "docs_base_url": "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI",
+  "docs_base_url": "https://mc.163.com/newdev/docs/api",
   "runtime_evidence_status": "unreviewed",
   "source_ids": [
     "netease-modsdk-310-release",
@@ -16,9 +15,7 @@
     "3.10",
     "3.10.x",
     "V3.10",
-    "BE1.21.130",
-    "current",
-    "latest"
+    "BE1.21.130"
   ],
-  "source_boundary": "尚无可读的 ModSDK 3.10 Python 运行时源码复核；官方稳定版文档不代表游戏实机验收"
+  "source_boundary": "历史基线版本，仅用于差异比对与规则回溯；当前 API 快照已切换至 ModSDK 3.11 / BE 1.26.20"
 }

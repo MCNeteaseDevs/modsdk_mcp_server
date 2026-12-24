@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/SetBlockType.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/SetBlockType.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  SetBlockType
+# SetBlockType
 
 class in mod.common.minecraftEnum
 
@@ -17,5 +18,4 @@ class SetBlockType(object):
 	MAN_MADE = 0       #人为
 	NATURE = 1         #自然生成
 	API = 2            #api生成
-
 ```

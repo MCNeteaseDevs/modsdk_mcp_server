@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/UICategory.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/UICategory.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  UICategory
+# UICategory
 
 class in mod.common.minecraftEnum
 
@@ -36,5 +37,4 @@ class UICategory(object):
 	hopper_screen = "hopper_screen"						# 漏斗
 	dispenser_screen = "dispenser_screen"				# 发射器
 	stonecutter_screen = "stonecutter_screen"			# 切石机
-
 ```

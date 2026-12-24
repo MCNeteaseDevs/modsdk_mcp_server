@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""全量同步官方 ModSDK 快照，并逐项比较两个官方版本。
+"""网易新文档站 (newdev/docs VitePress) 全量确定性同步引擎。
 
-版本和文档频道来自 standard/registry；MCP 运行时不会联网。
-仅当所有索引、正文、来源和结构化条目均完整时，才事务性替换本地快照。
+以 https://mc.163.com/newdev/docs/api-index.json 为一级真相源，
+一次性同步：
+- ModSDK 3.11 / BE 1.26.20 (ModAPI-Beta): 接口、事件、枚举值、更新信息
+- Apollo / PresetAPI / ShaderSDK 全量结构化索引与正文
+- 精选官方 mcguide 纯 Markdown 教程（含 3.11 世界生成、连接纹理、UI、规范、审核白名单）
+- 同源冻结 3.10 稳定版基线 (ModAPI)，产出零格式噪声的 3.10 → 3.11 机器可读差异与迁移说明
+
+所有文件完成校验后才以事务方式原子落盘，失败自动回滚。MCP 运行时完全离线。
 """
+
 from __future__ import annotations
 
 import argparse
-import copy
 import hashlib
 import json
 import os
@@ -27,42 +33,177 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
-BASE_URL = "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI"
 SITE_URL = "https://mc.163.com"
+DOCS_ROOT_URL = "https://mc.163.com/newdev/docs"
+API_INDEX_JSON_URL = "https://mc.163.com/newdev/docs/api-index.json"
+MODAPI_311_CHANGELOG_URL = "https://mc.163.com/newdev/docs/api/ModAPI-Beta/gengxinxinxi/3.11.html"
+MODAPI_310_CHANGELOG_URL = "https://mc.163.com/newdev/docs/api/gengxinxinxi/3.10.html"
 PYTHON_WHITELIST_URL = (
-    "https://mc.163.com/dev/mcmanual/mc-dev/mcguide/"
-    "36-%E5%AE%A1%E6%A0%B8%E4%B8%8E%E4%B8%8B%E6%9E%B6/"
-    "%E8%AF%BE%E7%A8%8B07-Python%E6%A8%A1%E5%9D%97%E7%99%BD%E5%90%8D%E5%8D%95.html"
+    "https://mc.163.com/newdev/docs/mcguide/36-shenheyuxiajia/"
+    "kecheng-07-python-mokuaibaimingdan.html"
 )
 PYTHON_WHITELIST_DOC_PATH = "审核与下架/Python模块白名单"
-USER_AGENT = "Mozilla/5.0 (compatible; modsdk-mcp-doc-sync/3.0)"
-API_INDEX_PATH = "接口/Api索引表"
-EVENT_INDEX_PATH = "事件/事件索引表"
+USER_AGENT = "Mozilla/5.0 (compatible; modsdk-mcp-doc-sync/3.11)"
+
+SIDE_CODE_MAP = {
+    0: "通用",
+    1: "客户端",
+    2: "服务端",
+    3: "服务端/客户端",
+}
+
+# 经核验 HTTP 200 的精选官方 mcguide 纯 Markdown 教程清单（本地相对 docs/教程/ 的路径 -> URL）
+CURATED_GUIDES: Dict[str, str] = {
+    # 3.11 数据驱动世界生成（全部 9 篇）
+    "世界生成/1-概述与快速开始": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/1-gaishuyukuaisukaishi.html",
+    "世界生成/2-维度入口与地形设置": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/2-weidurukouyudixingshezhi.html",
+    "世界生成/3-密度函数": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/3-miduhanshu.html",
+    "世界生成/4-噪声与随机种子控制": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/4-zaoshengyusuijizhongzikongzhi.html",
+    "世界生成/5-群系分布": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/5-qunxifenbu.html",
+    "世界生成/6-地表与洞顶方块": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/6-dibiaoyudongdingfangkuai.html",
+    "世界生成/7-洞穴与峡谷": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/7-dongxueyuxiagu.html",
+    "世界生成/8-结构地形适配": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/8-jiegoudixingshipei.html",
+    "世界生成/9-综合示例与常见问题排查": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/6-zidingyishijieshengcheng/9-zongheshiliyuchangjianwentipaicha.html",
+    # 自定义方块（含 3.11 netease:connected_texture）
+    "自定义方块/0-自定义方块概述": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/0-zidingyifangkuaigaishu.html",
+    "自定义方块/1-JSON组件": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/1-json-zujian.html",
+    "自定义方块/2-功能": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/2-gongneng.html",
+    "自定义方块/4-自定义方块实体": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/4-zidingyifangkuaishiti.html",
+    "自定义方块/4.1-自定义方块实体外观": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/4-1-zidingyifangkuaishitiwaiguan.html",
+    "自定义方块/5-自定义方块模型": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/5-zidingyifangkuaimoxing.html",
+    "自定义方块/8-常见报错": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/8-changjianbaocuo.html",
+    "自定义方块/自定义红石方块": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/2-zidingyifangkuai/3-teshufangkuai/4-zidingyihongshifangkuai.html",
+    # 自定义物品与分页分组
+    "自定义物品/1-自定义基础物品": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/1-zidingyijichuwupin.html",
+    "自定义物品/2-自定义武器及工具": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/2-zidingyiwuqijigongju.html",
+    "自定义物品/3-自定义盔甲": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/3-zidingyikuijia.html",
+    "自定义物品/4-自定义生物蛋": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/4-zidingyishengwudan.html",
+    "自定义物品/5-自定义蓄力物品": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/5-zidingyixuliwupin.html",
+    "自定义物品/7-自定义桶": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/7-zidingyitong.html",
+    "自定义物品/8-自定义盾牌": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/8-zidingyidunpai.html",
+    "自定义物品/9-自定义鱼竿": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/1-zidingyiwupin/9-zidingyiyugan.html",
+    "自定义物品/自定义配方": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/5-zidingyipeifang.html",
+    "自定义物品/自定义物品分组": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/12-zidingyiwupinfenzu.html",
+    "自定义物品/自定义物品分页": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/13-zidingyiwupinfenye.html",
+    # 自定义维度
+    "自定义维度/0-总览": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/0-zidingyiweidujixiangguanneirongzonglan.html",
+    "自定义维度/1-自定义维度": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/1-zidingyiweidu.html",
+    "自定义维度/2-群系地貌": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/2-qunxidimao.html",
+    "自定义维度/3-生物生成": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/3-shengwushengcheng.html",
+    "自定义维度/4-自定义特征": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/4-zidingyitezheng.html",
+    "自定义维度/5-自定义传送门": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/5-zidingyichuansongmen.html",
+    "自定义维度/6-自定义大型特征": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/4-zidingyiweidu/6-zidingyidaxingtezheng.html",
+    # 自定义生物
+    "自定义生物/01-自定义基础生物": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/3-zidingyishengwu/01-zidingyijichushengwu.html",
+    "自定义生物/02-重写原版生物": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/3-zidingyishengwu/02-zhongxieyuanbanshengwu.html",
+    "自定义生物/03-实体位置绑定": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/3-zidingyishengwu/03-shengwuweizhibangding.html",
+    "自定义生物/04-使用API修改玩家表现": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/3-zidingyishengwu/04-shiyong-api-xiugaiwanjiabiaoxian.html",
+    "自定义生物/05-使用坐骑拓展接口": "/mcguide/20-wanfakaifa/15-zidingyiyouxineirong/3-zidingyishengwu/05-shiyong-api-zidingyizuoqi.html",
+    # 物理玩法
+    "物理玩法/1-物理的使用指南": "/mcguide/20-wanfakaifa/20-wuliwanfakaifa/1-wulideshiyongzhinan.html",
+    # 界面与交互 (JSON UI)
+    "界面与交互/30-UI说明文档": "/mcguide/18-jiemianyujiaohu/30-ui-shuomingwendang.html",
+    "界面与交互/70-UI数据绑定": "/mcguide/18-jiemianyujiaohu/70-ui-shujubangding.html",
+    "界面与交互/61-原生界面修改文档": "/mcguide/18-jiemianyujiaohu/61-yuanshengjiemianxiugaiwendang.html",
+    # 规范与审核
+    "规范与审核/5-多人联机适配规范": "/mcguide/9-guifankaifa/5-duorenlianjishipeiguifan.html",
+    "规范与审核/6-模型规范指南": "/mcguide/9-guifankaifa/6-moxingguifanzhinan.html",
+    "规范与审核/7-性能优化规范": "/mcguide/9-guifankaifa/7-xingnengyouhuaguifan.html",
+    "规范与审核/8-通用设置接口规范": "/mcguide/9-guifankaifa/8-tongyongshezhiguifan.html",
+    "规范与审核/开发者内容审核制度介绍": "/mcguide/36-shenheyuxiajia/kecheng-02-kaifazheneirongshenhezhidujieshao.html",
+    "规范与审核/机器审核流程及指标介绍": "/mcguide/36-shenheyuxiajia/kecheng-03-jiqishenheliuchengjizhibiaojieshao.html",
+    "规范与审核/模组性能违规及处罚细则": "/mcguide/36-shenheyuxiajia/kecheng-04-mozuxingnengweiguijichufaxize.html",
+}
+
 Fetcher = Callable[[str], Tuple[str, Mapping[str, str]]]
+
+
+@dataclass
+class BookSnapshot:
+    version: str
+    status: str
+    api_entries: List[Dict[str, Any]]
+    event_entries: List[Dict[str, Any]]
+    enum_pages: Dict[str, Dict[str, Any]]
+    extra_pages: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
 
 @dataclass
 class SyncPlan:
     version: str
     files: Dict[Path, Optional[str]]
-    discovered_doc_paths: List[str]
     api_entries: List[Dict[str, Any]]
     event_entries: List[Dict[str, Any]]
     comparison: Dict[str, Any]
+    guide_count: int
+    page_count: int
 
 
-@dataclass
-class OfficialSnapshot:
-    profile: Dict[str, Any]
-    pages: Dict[str, Dict[str, Any]]
-    api_entries: List[Dict[str, Any]]
-    event_entries: List[Dict[str, Any]]
-    tutorials: Dict[str, Dict[str, Any]]
-    reference_aliases: List[Dict[str, str]] = field(default_factory=list)
+# ============================================================================
+# VitePress HTML 正文提取与 Markdown 转换
+# ============================================================================
+
+def _find_matching_div_end(html: str, start: int) -> int:
+    depth = 0
+    for tag in re.finditer(r"</?div\b[^>]*>", html[start:], re.I):
+        text = tag.group(0)
+        if text.startswith("</"):
+            depth -= 1
+            if depth == 0:
+                return start + tag.start()
+        elif not text.endswith("/>"):
+            depth += 1
+    return len(html)
+
+
+def extract_vp_doc_html(html: str) -> str:
+    """提取 VitePress 页面中 <main> 内的 .vp-doc 正文 HTML。"""
+    main_match = re.search(r"<main\b[^>]*>(.*?)</main>", html, re.S | re.I)
+    scope = main_match.group(1) if main_match else html
+    vp_match = re.search(r'<div\b[^>]*class="[^"]*\bvp-doc\b[^"]*"[^>]*>', scope, re.I)
+    if vp_match:
+        end = _find_matching_div_end(scope, vp_match.start())
+        return scope[vp_match.end():end]
+    # 兼容旧 VuePress 测试夹具
+    old_marker = '<div class="theme-default-content content__default">'
+    old_start = html.find(old_marker)
+    if old_start != -1:
+        old_start += len(old_marker)
+        end = _find_matching_div_end(html, old_start - len(old_marker))
+        return html[old_start:end]
+    raise ValueError("找不到 VitePress vp-doc 正文容器")
+
+
+def normalize_text(value: str) -> str:
+    value = unescape(re.sub(r"<[^>]+>", " ", value))
+    value = value.replace("\xa0", " ").replace("\u200b", "")
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _strip_vp_noise(html: str) -> str:
+    html = re.sub(r'<a\b[^>]*class="[^"]*header-anchor[^"]*"[^>]*>.*?</a>', "", html, flags=re.S | re.I)
+    html = re.sub(r'<button\b[^>]*class="[^"]*copy[^"]*"[^>]*>.*?</button>', "", html, flags=re.S | re.I)
+    html = re.sub(r'<span\b[^>]*class="lang"[^>]*>.*?</span>', "", html, flags=re.S | re.I)
+    html = re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.S | re.I)
+    html = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S | re.I)
+    return html
+
+
+def _extract_code_block_text(pre_html: str) -> str:
+    """将 Shiki/Prism 高亮的 <pre><code>...</code></pre> 还原为纯代码文本。"""
+    # Shiki 使用 <span class="line">...</span> 分行
+    if 'class="line"' in pre_html:
+        lines = re.findall(r'<span class="line">(.*?)</span>(?=\n|<span class="line">|</code>)', pre_html, re.S)
+        if lines:
+            decoded = [unescape(re.sub(r"<[^>]+>", "", ln)).replace("\xa0", " ").rstrip() for ln in lines]
+            return "\n".join(decoded).strip("\n")
+    text = unescape(re.sub(r"<[^>]+>", "", pre_html))
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ")
+    return "\n".join(line.rstrip() for line in text.strip().split("\n"))
 
 
 class MarkdownConverter(HTMLParser):
-    """足以转换官方参考页的轻量 HTML -> Markdown 转换器。"""
+    """VitePress HTML -> 干净纯文本 Markdown（自动丢弃图片标签噪音）。"""
 
     def __init__(self, base_url: str = "") -> None:
         super().__init__(convert_charrefs=True)
@@ -75,23 +216,32 @@ class MarkdownConverter(HTMLParser):
         self.current_row: List[str] = []
         self.current_cell: List[str] = []
         self.table_header_written = False
-        self.skip_anchor_depth = 0
         self.base_url = base_url
         self.links: List[str] = []
         self.nested_cells = 0
+        self.lang_hint = ""
+        self.skip_depth = 0
 
-    def handle_starttag(
-        self,
-        tag: str,
-        attrs: Sequence[Tuple[str, Optional[str]]],
-    ) -> None:
-        attrs_map = dict(attrs)
-        css_class = attrs_map.get("class", "") or ""
-        if tag == "a" and "header-anchor" in css_class:
-            self.skip_anchor_depth += 1
+    def handle_starttag(self, tag: str, attrs: Sequence[Tuple[str, Optional[str]]]) -> None:
+        am = dict(attrs)
+        cls = am.get("class", "") or ""
+        if self.skip_depth:
+            if tag not in ("br", "hr", "img", "meta", "input"):
+                self.skip_depth += 1
             return
-        if self.skip_anchor_depth:
+        if tag == "a" and "header-anchor" in cls:
+            self.skip_depth = 1
             return
+        if tag == "button" and "copy" in cls:
+            self.skip_depth = 1
+            return
+        if tag == "span" and cls.strip() == "lang":
+            self.skip_depth = 1
+            return
+        if tag == "div" and "language-" in cls:
+            m = re.search(r"language-([A-Za-z0-9_-]+)", cls)
+            if m:
+                self.lang_hint = m.group(1)
         if self.in_cell:
             if tag in ("td", "th"):
                 self.nested_cells += 1
@@ -108,8 +258,9 @@ class MarkdownConverter(HTMLParser):
             self._blank()
         elif tag == "li":
             self._blank()
+            indent = "  " * max(0, len(self.list_stack) - 1)
             marker = "1. " if self.list_stack and self.list_stack[-1] == "ol" else "- "
-            self.out.append(marker)
+            self.out.append(indent + marker)
         elif tag == "br":
             self.out.append("\n")
         elif tag == "strong":
@@ -118,9 +269,12 @@ class MarkdownConverter(HTMLParser):
             self.out.append("*")
         elif tag == "pre":
             self.in_pre = True
-            language = "python" if "language-python" in css_class else ""
+            lang = self.lang_hint
+            self.lang_hint = ""
+            if not lang and "language-python" in cls:
+                lang = "python"
             self._blank()
-            self.out.append("```{}\n".format(language))
+            self.out.append("```{}\n".format(lang))
         elif tag == "code" and not self.in_pre:
             self.in_code = True
             self.out.append("`")
@@ -134,16 +288,16 @@ class MarkdownConverter(HTMLParser):
             self.in_cell = True
             self.current_cell = []
         elif tag == "a":
-            self.links.append(urllib.parse.urljoin(self.base_url, attrs_map.get("href", "") or ""))
+            href = am.get("href", "") or ""
+            self.links.append(urllib.parse.urljoin(self.base_url, href))
             self.out.append("[")
         elif tag == "img":
-            url = urllib.parse.urljoin(self.base_url, attrs_map.get("src", "") or "")
-            self.out.append("![{}]({})".format(attrs_map.get("alt", "") or "图片", url))
+            # 纯 Markdown 文档不保留外链图片标签，节省上下文
+            return
 
     def handle_endtag(self, tag: str) -> None:
-        if self.skip_anchor_depth:
-            if tag == "a":
-                self.skip_anchor_depth -= 1
+        if self.skip_depth:
+            self.skip_depth -= 1
             return
         if self.in_cell and tag not in ("td", "th"):
             if tag in ("p", "li", "tr"):
@@ -164,7 +318,7 @@ class MarkdownConverter(HTMLParser):
         elif tag == "em":
             self.out.append("*")
         elif tag == "pre":
-            self.out.append("\n```\n")
+            self.out.append("\n```\n\n")
             self.in_pre = False
         elif tag == "code" and self.in_code and not self.in_pre:
             self.out.append("`")
@@ -184,23 +338,30 @@ class MarkdownConverter(HTMLParser):
             self.in_table = False
             self._blank()
         elif tag == "a" and self.links:
-            self.out.append("]({})".format(self.links.pop()))
+            url = self.links.pop()
+            if url.startswith("#"):
+                self.out.append("]")
+            else:
+                self.out.append("]({})".format(url))
 
     def handle_data(self, data: str) -> None:
-        if self.skip_anchor_depth:
+        if self.skip_depth:
             return
+        cleaned = data.replace("\u200b", "")
         if self.in_cell:
-            self.current_cell.append(data)
-        elif not self.in_pre and not data.strip():
+            self.current_cell.append(cleaned)
+        elif self.in_pre:
+            self.out.append(cleaned)
+        elif not cleaned.strip():
             return
         else:
-            self.out.append(data)
+            self.out.append(cleaned)
 
     def _blank(self) -> None:
         if not self.out:
             return
         text = "".join(self.out[-3:])
-        if re.search(r"(?:^|\n)(?:- |1\. )$", text):
+        if re.search(r"(?:^|\n)[ \t]*(?:- |1\. )$", text):
             return
         if text.endswith("\n\n"):
             return
@@ -213,162 +374,31 @@ class MarkdownConverter(HTMLParser):
         return text.strip() + "\n"
 
 
-def normalize_text(value: str) -> str:
-    value = unescape(re.sub(r"<[^>]+>", " ", value))
-    value = value.replace("\xa0", " ")
-    return re.sub(r"\s+", " ", value).strip()
-
-
-def official_url(doc_path: str, base_url: str = BASE_URL) -> str:
-    encoded = "/".join(urllib.parse.quote(part, safe="") for part in doc_path.split("/"))
-    return "{}/{}.html".format(base_url.rstrip("/"), encoded)
-
-
-def fetch(url: str) -> Tuple[str, Dict[str, str]]:
-    encoded_url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
-    request = urllib.request.Request(encoded_url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=45) as response:
-        html = response.read().decode("utf-8")
-        return html, {key: value for key, value in response.headers.items()}
-
-
-def extract_main_html(html: str) -> str:
-    marker = '<div class="theme-default-content content__default">'
-    start = html.find(marker)
-    if start == -1:
-        raise ValueError("找不到官方文档正文容器")
-    start += len(marker)
-    candidates = [
-        index
-        for index in (
-            html.find('<div class="page-info-hide"', start),
-            html.find("<footer", start),
-            html.find("</main>", start),
-        )
-        if index != -1
-    ]
-    end = min(candidates) if candidates else len(html)
-    return html[start:end]
-
-
-def html_to_markdown(main_html: str, source_url: str = "") -> str:
+def html_to_markdown(vp_html: str, source_url: str = "") -> str:
     parser = MarkdownConverter(source_url)
-    parser.feed(main_html)
+    parser.feed(_strip_vp_noise(vp_html))
     parser.close()
     return parser.markdown()
 
 
-def render_doc(markdown: str, url: str, last_modified: str) -> str:
+def render_doc(markdown: str, url: str, last_modified: str, version: str = "3.11") -> str:
     return (
         "---\n"
         'source_url: "{}"\n'
         'last_modified: "{}"\n'
-        'synced_from: "NetEase developer official website"\n'
+        'sdk_version: "{}"\n'
+        'synced_from: "NetEase newdev official docs"\n'
         "---\n\n"
         "{}"
-    ).format(url, last_modified, markdown)
+    ).format(url, last_modified, version, markdown)
 
 
-def extract_official_links(changelog_html: str) -> Dict[str, str]:
-    main_html = extract_main_html(changelog_html)
-    links: Dict[str, str] = {}
-    pattern = re.compile(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', re.S | re.I)
-    for href, label_html in pattern.findall(main_html):
-        label = normalize_text(label_html)
-        if label and re.search(r"/1-ModAPI(?:-beta)?/", href):
-            links[label] = href
-    return links
-
-
-def href_to_doc_path(href: str) -> str:
-    path = urllib.parse.urlparse(href).path
-    match = re.search(r"/1-ModAPI(?:-beta)?/", path)
-    if not match:
-        raise ValueError("非 ModAPI 官方链接: {}".format(href))
-    path = urllib.parse.unquote(path[match.end():])
-    if path.endswith(".html"):
-        path = path[:-5]
-    parts = [part for part in path.replace("\\", "/").split("/") if part]
-    if not parts or any(part in (".", "..") for part in parts):
-        raise ValueError("非法官方文档路径: {}".format(href))
-    return "/".join(parts)
-
-
-def href_to_anchor(href: str, name: str) -> str:
-    fragment = urllib.parse.urlparse(href).fragment
-    return urllib.parse.unquote(fragment) if fragment else name.lower()
-
-
-def absolute_source_url(href: str) -> str:
-    return urllib.parse.urljoin(SITE_URL, href)
-
-
-def doc_class_path_from_href(href: str) -> List[str]:
-    doc_path = href_to_doc_path(href)
-    for prefix in ("接口/", "事件/"):
-        if doc_path.startswith(prefix):
-            return [doc_path[len(prefix):]]
-    return [doc_path]
-
-
-def parse_index_rows(index_html: str) -> Dict[str, List[Dict[str, str]]]:
-    rows: Dict[str, List[Dict[str, str]]] = {}
-    for row_html in re.findall(r"<tr\b[^>]*>(.*?)</tr>", extract_main_html(index_html), re.S | re.I):
-        cells = re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row_html, re.S | re.I)
-        if len(cells) < 3:
-            continue
-        link_match = re.search(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', cells[0], re.S | re.I)
-        if not link_match:
-            continue
-        name = normalize_text(link_match.group(2))
-        if not re.match(r"^[A-Za-z_]\w*$", name):
-            continue
-        entry = {
-            "name": name,
-            "href": link_match.group(1),
-            "side": normalize_text(cells[1]),
-            "desc": normalize_text(cells[2]),
-        }
-        rows.setdefault(name, []).append(entry)
-    return rows
-
-
-def section_for_anchor(page_html: str, anchor: str) -> str:
-    pattern = re.compile(r'<h2\b[^>]*\bid=["\']{}["\'][^>]*>'.format(re.escape(anchor)), re.I)
-    match = pattern.search(page_html)
-    if not match:
-        return ""
-    next_match = re.search(r"<h2\b", page_html[match.end():], re.I)
-    end = match.end() + next_match.start() if next_match else len(page_html)
-    return page_html[match.start():end]
-
-
-def split_side_sections(section_html: str) -> Dict[str, str]:
-    headings = list(re.finditer(r"<h3\b[^>]*>(.*?)</h3>", section_html, re.S | re.I))
-    sections: Dict[str, str] = {}
-    for index, heading in enumerate(headings):
-        title = normalize_text(heading.group(1))
-        side = ""
-        if "服务端接口" in title:
-            side = "服务端"
-        elif "客户端接口" in title:
-            side = "客户端"
-        if not side:
-            continue
-        end = headings[index + 1].start() if index + 1 < len(headings) else len(section_html)
-        sections[side] = section_html[heading.start():end]
-    return sections
-
-
-def strip_span_side(section_html: str) -> List[str]:
-    return [
-        normalize_text(side)
-        for side in re.findall(r"<span\b[^>]*>\s*(服务端|客户端)\s*</span>", section_html, re.S)
-    ]
-
+# ============================================================================
+# API/事件条目结构化解析（防双端锚点冲突 + 保留备注内缩进代码块）
+# ============================================================================
 
 class TableParser(HTMLParser):
-    """保留最外层表格列；将单元格中的嵌套字典说明完整保留为文本。"""
+    """保留最外层表格列；嵌套表格压平为单元格文本。"""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -391,7 +421,7 @@ class TableParser(HTMLParser):
         if tag == "table":
             self.depth -= 1
         elif tag in ("td", "th") and self.depth == 1 and self.cell is not None:
-            self.row.append(re.sub(r"\s+", " ", "".join(self.cell)).strip())
+            self.row.append(re.sub(r"\s+", " ", "".join(self.cell)).replace("\u200b", "").strip())
             self.cell = None
         elif tag == "tr" and self.depth == 1 and self.row:
             self.rows.append(self.row)
@@ -412,7 +442,7 @@ def parse_table(table_html: str) -> List[List[str]]:
 
 def _table_after_label(section_html: str, label: str) -> str:
     match = re.search(
-        r">\s*{}\s*</p>\s*(<table\b[^>]*>)".format(re.escape(label)),
+        r">\s*{}\s*</p>\s*(?:<[^>]+>\s*)*(<table\b[^>]*>)".format(re.escape(label)),
         section_html,
         re.S | re.I,
     )
@@ -424,7 +454,7 @@ def _table_after_label(section_html: str, label: str) -> str:
         depth += -1 if tag.group(0).startswith("</") else 1
         if depth == 0:
             return section_html[start:start + tag.end()]
-    raise ValueError("官方参数表或返回值表没有完整闭合: " + label)
+    return ""
 
 
 def parse_params(section_html: str) -> List[Dict[str, str]]:
@@ -432,9 +462,9 @@ def parse_params(section_html: str) -> List[Dict[str, str]]:
     rows = parse_table(table_html) if table_html else []
     return [
         {
-            "param_comment": row[2],
             "param_name": row[0],
             "param_type": row[1],
+            "param_comment": row[2],
         }
         for row in rows[1:]
         if len(row) >= 3
@@ -456,157 +486,191 @@ def parse_desc(section_html: str, fallback: str) -> str:
     return normalize_text(match.group(1)) if match else fallback
 
 
+def _extract_top_level_lis(ul_html: str) -> List[str]:
+    """切分最外层 <li>...</li>，完整保留内嵌 <pre>、<ul> 与缩进代码块。"""
+    items: List[str] = []
+    pos = 0
+    while True:
+        start_m = re.search(r"<li\b[^>]*>", ul_html[pos:], re.I)
+        if not start_m:
+            break
+        start = pos + start_m.start()
+        depth = 0
+        end = len(ul_html)
+        for tag in re.finditer(r"</?li\b[^>]*>", ul_html[start:], re.I):
+            depth += -1 if tag.group(0).startswith("</") else 1
+            if depth == 0:
+                end = start + tag.end()
+                break
+        inner = ul_html[pos + start_m.end():end - 5 if ul_html[end - 5:end].lower() == "</li>" else end]
+        items.append(inner)
+        pos = end
+    return items
+
+
 def parse_remarks(section_html: str) -> List[str]:
+    """按 bullet 分组解析备注，保留缩进代码块与子列表，不丢失示例。"""
     marker = re.search(r">\s*备注\s*</p>", section_html, re.S | re.I)
     if not marker:
         return []
     tail = section_html[marker.end():]
-    end_markers = [
-        match.start()
-        for match in (
+    end_candidates = [
+        m.start()
+        for m in (
             re.search(r"<li\b[^>]*>\s*<p\b[^>]*>\s*示例\s*</p>", tail, re.S | re.I),
             re.search(r"<h3\b", tail, re.I),
         )
-        if match
+        if m
     ]
-    block = tail[:min(end_markers)] if end_markers else tail
-    items = [normalize_text(item) for item in re.findall(r"<li\b[^>]*>(.*?)</li>", block, re.S | re.I)]
-    items = [item for item in items if item]
-    if not items:
-        text = normalize_text(block)
-        if text:
-            items = [text]
-    return list(dict.fromkeys(items))
-
-
-def _code_text(code_html: str) -> str:
-    text = unescape(re.sub(r"<[^>]+>", "", code_html))
-    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ")
-    return "\n".join(line.rstrip() for line in text.strip().split("\n"))
+    block = tail[:min(end_candidates)] if end_candidates else tail
+    ul_m = re.search(r"<ul\b[^>]*>(.*)</ul>", block, re.S | re.I)
+    if ul_m:
+        raw_items = _extract_top_level_lis(ul_m.group(1))
+    else:
+        raw_items = _extract_top_level_lis(block)
+    cleaned: List[str] = []
+    for raw in raw_items:
+        # 把 <pre> 代码块转换成带缩进的代码块保留在同一条 remark 中
+        parts: List[str] = []
+        cursor = 0
+        for pre_m in re.finditer(r"<pre\b[^>]*>.*?</pre>", raw, re.S | re.I):
+            prefix = normalize_text(raw[cursor:pre_m.start()])
+            if prefix:
+                parts.append(prefix)
+            code = _extract_code_block_text(pre_m.group(0))
+            if code:
+                parts.append("```\n" + code + "\n```")
+            cursor = pre_m.end()
+        suffix = normalize_text(raw[cursor:])
+        if suffix:
+            parts.append(suffix)
+        joined = "\n".join(parts).strip()
+        if joined and joined not in cleaned:
+            cleaned.append(joined)
+    if not cleaned:
+        fallback = normalize_text(block)
+        if fallback:
+            cleaned.append(fallback)
+    return cleaned
 
 
 def parse_examples(section_html: str) -> List[str]:
-    examples = [
-        _code_text(code_html)
-        for code_html in re.findall(r"<pre\b[^>]*>\s*<code\b[^>]*>(.*?)</code>\s*</pre>", section_html, re.S | re.I)
-    ]
-    return [example for example in examples if example]
+    """仅从“示例”小节之后提取代码示例（无示例标记时回退全节）。"""
+    ex_marker = re.search(r">\s*示例\s*</p>", section_html, re.S | re.I)
+    scope = section_html[ex_marker.end():] if ex_marker else section_html
+    examples = []
+    for pre_m in re.finditer(r"<pre\b[^>]*>.*?</pre>", scope, re.S | re.I):
+        code = _extract_code_block_text(pre_m.group(0))
+        if code:
+            examples.append(code)
+    return examples
+
+
+def extract_heading_section(vp_html: str, name: str, link_fragment: str = "") -> str:
+    """精确提取单个 API/事件所属的 <h2> 区块，彻底规避双端锚点冲突。"""
+    candidates = [name.lower()]
+    if link_fragment:
+        frag = urllib.parse.unquote(link_fragment).lower()
+        if frag not in ("服务端接口", "客户端接口", "服务端", "客户端") and frag not in candidates:
+            candidates.append(frag)
+    for anchor in candidates:
+        pat = re.compile(r'<h2\b[^>]*\bid=["\']{}["\'][^>]*>'.format(re.escape(anchor)), re.I)
+        m = pat.search(vp_html)
+        if m:
+            nxt = re.search(r"<h2\b", vp_html[m.end():], re.I)
+            end = m.end() + nxt.start() if nxt else len(vp_html)
+            return vp_html[m.start():end]
+    # 回退：扫描全部 <h2>，匹配清洗后的精确标题文本
+    headings = list(re.finditer(r"<h2\b[^>]*>(.*?)</h2>", vp_html, re.S | re.I))
+    target = name.lower()
+    for idx, hm in enumerate(headings):
+        title = normalize_text(_strip_vp_noise(hm.group(1))).lower()
+        if title == target or title.startswith(target + " "):
+            end = headings[idx + 1].start() if idx + 1 < len(headings) else len(vp_html)
+            return vp_html[hm.start():end]
+    return ""
+
+
+def split_side_sections(section_html: str) -> Dict[str, str]:
+    headings = list(re.finditer(r"<h3\b[^>]*>(.*?)</h3>", section_html, re.S | re.I))
+    sections: Dict[str, str] = {}
+    for idx, hm in enumerate(headings):
+        title = normalize_text(_strip_vp_noise(hm.group(1)))
+        side = ""
+        if "服务端接口" in title:
+            side = "服务端"
+        elif "客户端接口" in title:
+            side = "客户端"
+        if not side:
+            continue
+        end = headings[idx + 1].start() if idx + 1 < len(headings) else len(section_html)
+        sections[side] = section_html[hm.start():end]
+    return sections
+
+
+def parse_fallback_params(arg_str: str) -> List[Dict[str, str]]:
+    if not arg_str or not arg_str.strip():
+        return []
+    params = []
+    # 逗号分割但忽略括号内逗号（如 tuple(float,float,float)）
+    parts: List[str] = []
+    buf: List[str] = []
+    depth = 0
+    for ch in arg_str:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif ch == "," and depth == 0:
+            parts.append("".join(buf).strip())
+            buf = []
+            continue
+        buf.append(ch)
+    if buf:
+        parts.append("".join(buf).strip())
+    for item in parts:
+        if not item:
+            continue
+        if ":" in item:
+            pname, ptype = item.split(":", 1)
+            params.append({"param_name": pname.strip(), "param_type": ptype.strip(), "param_comment": ""})
+        else:
+            params.append({"param_name": item.strip(), "param_type": "", "param_comment": ""})
+    return params
 
 
 def choose_method_path(section_html: str, side: str, fallback: str) -> str:
-    paths = re.findall(r"method\s+in\s+([A-Za-z0-9_.]+)", section_html)
+    paths = re.findall(r"method\s+in\s+([A-Za-z0-9_.]+)", normalize_text(section_html))
     if not paths:
         return fallback
     selected = paths[0]
     if side == "服务端":
-        for path in paths:
-            if ".server." in path or path.endswith("Server"):
-                selected = path
+        for p in paths:
+            if ".server." in p or p.endswith("Server"):
+                selected = p
                 break
-    if side == "客户端":
-        for path in paths:
-            if ".client." in path or path.endswith("Client"):
-                selected = path
+    elif side == "客户端":
+        for p in paths:
+            if ".client." in p or p.endswith("Client"):
+                selected = p
                 break
-    # interface.json 的既有类路径从 server/client 起始，不包含 Python 包根 mod。
     return selected[4:] if selected.startswith("mod.") else selected
 
 
 def _header_value(headers: Mapping[str, str], name: str) -> str:
-    name_lower = name.lower()
-    for key, value in headers.items():
-        if str(key).lower() == name_lower:
-            return str(value)
+    lower = name.lower()
+    for k, v in headers.items():
+        if str(k).lower() == lower:
+            return str(v)
     return ""
 
 
-def _page_html_for_href(href: str, html_by_doc: Mapping[str, str]) -> str:
-    return html_by_doc.get(href_to_doc_path(href), "")
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def build_structured_entries(
-    target_names: Iterable[str],
-    rows_by_name: Mapping[str, List[Dict[str, str]]],
-    official_links: Mapping[str, str],
-    html_by_doc: Mapping[str, str],
-    headers_by_doc: Mapping[str, Mapping[str, str]],
-    entry_type: str,
-    version: str,
-) -> List[Dict[str, object]]:
-    output: List[Dict[str, object]] = []
-    seen: Set[Tuple[str, str, str]] = set()
-    for name in sorted(set(target_names)):
-        rows = [dict(row) for row in rows_by_name.get(name, [])]
-        if not rows and name in official_links:
-            href = official_links[name]
-            page_html = _page_html_for_href(href, html_by_doc)
-            section_html = section_for_anchor(page_html, href_to_anchor(href, name))
-            sides = list(split_side_sections(section_html).keys()) or strip_span_side(section_html) or [""]
-            rows = [{"name": name, "href": href, "side": side, "desc": ""} for side in dict.fromkeys(sides)]
-
-        for row in rows:
-            href = row["href"]
-            doc_path = href_to_doc_path(href)
-            page_html = _page_html_for_href(href, html_by_doc)
-            whole_section = section_for_anchor(page_html, href_to_anchor(href, name))
-            if not whole_section:
-                raise ValueError("索引引用的正文锚点不存在: {}".format(href))
-            side_sections = split_side_sections(whole_section)
-            side = row.get("side", "").replace("服务端 客户端", "服务端/客户端")
-            if not side:
-                sides = strip_span_side(whole_section)
-                side = sides[0] if sides else ""
-            section_html = side_sections.get(side, whole_section)
-            identity = (name, side, href)
-            if identity in seen:
-                continue
-            seen.add(identity)
-
-            if entry_type == "event":
-                class_path = {"服务端": "server.serverEvent", "客户端": "client.clientEvent", "Apollo": "apollo"}[side]
-            else:
-                class_path = choose_method_path(section_html, side, "doc:" + doc_path)
-
-            output.append({
-                "name": name,
-                "path": class_path,
-                "desc": parse_desc(section_html, row.get("desc", "")),
-                "doc_class_path": doc_class_path_from_href(href),
-                "param": parse_params(section_html),
-                "return": parse_return(section_html),
-                "state": [{
-                    "comment": "来自网易开发者官网 {} 文档".format(version),
-                    "operation": "同步",
-                    "version": version,
-                }],
-                "side": side,
-                "remarks": parse_remarks(section_html),
-                "examples": parse_examples(section_html),
-                "source_url": absolute_source_url(href),
-                "sdk_version": version,
-                "source_last_modified": _header_value(headers_by_doc.get(doc_path, {}), "Last-Modified"),
-            })
-    return output
-
-
-def parse_python_whitelist_entries(html: str) -> List[Dict[str, str]]:
-    """保留官方展示文本，同时生成用于精确匹配的规范化模块名。"""
-    entries: List[Dict[str, str]] = []
-    main_html = extract_main_html(html)
-    for cell in re.findall(r"<td\b[^>]*>(.*?)</td>", main_html, re.S | re.I):
-        raw_display = normalize_text(cell)
-        # 官方表格中的 ast 带有“（3.3新增）”说明，说明文字不属于模块名。
-        normalized = re.sub(r"[（(][^）)]*新增[^）)]*[）)]$", "", raw_display).strip()
-        if normalized and re.match(r"^[A-Za-z_][A-Za-z0-9_.]*$", normalized):
-            entries.append({
-                "raw_display": raw_display,
-                "normalized_name": normalized,
-            })
-    return entries
-
-
-def parse_python_whitelist(html: str) -> List[str]:
-    return [entry["normalized_name"] for entry in parse_python_whitelist_entries(html)]
+def _json_text(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
 
 
 def _http_date_to_iso(value: str) -> str:
@@ -621,73 +685,15 @@ def _http_date_to_iso(value: str) -> str:
     return parsed.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def build_python_whitelist_snapshot(
-    html: str,
-    headers: Mapping[str, str],
-    entries: Sequence[Mapping[str, str]],
-) -> Dict[str, object]:
-    modules = [entry["normalized_name"] for entry in entries]
-    module_text = "\n".join(modules) + "\n"
-    annotations_removed = {
-        entry["raw_display"]: entry["normalized_name"]
-        for entry in entries
-        if entry["raw_display"] != entry["normalized_name"]
-    }
-    cell_count = len(re.findall(r"<td\b[^>]*>.*?</td>", extract_main_html(html), re.S | re.I))
-    retrieved_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    return {
-        "schema_version": "1.0",
-        "source_id": "netease-python-module-whitelist",
-        "source_url": PYTHON_WHITELIST_URL,
-        "retrieved_at": retrieved_at,
-        "last_modified": _http_date_to_iso(_header_value(headers, "Last-Modified")),
-        "source_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest(),
-        "modules_sha256": hashlib.sha256(module_text.encode("utf-8")).hexdigest(),
-        "module_count": len(modules),
-        "normalization": {
-            "discarded_cells": cell_count - len(entries),
-            "annotations_removed": annotations_removed,
-        },
-        "entries": [dict(entry) for entry in entries],
-        "modules": modules,
-    }
-
-
-def render_python_whitelist(modules: Sequence[str], last_modified: str) -> str:
-    lines = [
-        "# Python模块白名单",
-        "",
-        "本页由网易开发者官网白名单表格同步生成，共 {} 个唯一模块。".format(len(modules)),
-        "",
-        "| 序号 | 模块 |",
-        "| --- | --- |",
-    ]
-    lines.extend("| {} | `{}` |".format(index, module) for index, module in enumerate(modules, 1))
-    return render_doc("\n".join(lines) + "\n", PYTHON_WHITELIST_URL, last_modified)
-
-
-def _json_text(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
-
-
-def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def load_profile(repo_root: Path, version: str = "current") -> Dict[str, Any]:
-    registry = repo_root / "standard" / "registry"
-    manifest = json.loads((registry / "manifest.json").read_text(encoding="utf-8"))
-    if version in ("current", "latest"):
-        version = manifest["default_version"]
-    if version not in manifest["version_files"]:
-        raise ValueError("版本未注册: {}".format(version))
-    return json.loads((registry / manifest["version_files"][version]).read_text(encoding="utf-8"))
+def fetch(url: str) -> Tuple[str, Dict[str, str]]:
+    encoded_url = urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
+    req = urllib.request.Request(encoded_url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        return resp.read().decode("utf-8", errors="replace"), dict(resp.headers.items())
 
 
 class CachedFetcher:
-    """显式缓存同一批调查的原始响应；不把 HTTP 200 的官网错误页当正文。"""
-
-    def __init__(self, cache_dir: Optional[Path], delay: float = 0.15):
+    def __init__(self, cache_dir: Optional[Path], delay: float = 0.05) -> None:
         self.cache_dir = cache_dir
         self.delay = delay
         if cache_dir:
@@ -697,463 +703,390 @@ class CachedFetcher:
         cache_path = self.cache_dir / (_sha256(url) + ".json") if self.cache_dir else None
         if cache_path and cache_path.exists():
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
-            extract_main_html(cached["html"])
             return cached["html"], cached["headers"]
+        last_exc: Optional[Exception] = None
         for attempt in range(3):
             try:
                 html, headers = fetch(url)
-                extract_main_html(html)
-                break
-            except Exception:
-                if attempt == 2:
-                    raise
-                time.sleep(attempt + 1)
-        if cache_path:
-            cache_path.write_text(_json_text({"url": url, "html": html, "headers": headers}), encoding="utf-8")
-        if self.delay:
-            time.sleep(self.delay)
-        return html, headers
+                if cache_path:
+                    cache_path.write_text(_json_text({"url": url, "html": html, "headers": headers}), encoding="utf-8")
+                if self.delay:
+                    time.sleep(self.delay)
+                return html, headers
+            except Exception as exc:
+                last_exc = exc
+                if attempt < 2:
+                    time.sleep(0.8 * (attempt + 1))
+        assert last_exc is not None
+        raise last_exc
 
 
-def _discover_pages(html: str, base_url: str) -> Set[str]:
-    prefix = urllib.parse.unquote(urllib.parse.urlsplit(base_url).path).rstrip("/") + "/"
-    paths: Set[str] = set()
-    for href in re.findall(r'href=["\']([^"\']+)["\']', html):
-        parts = urllib.parse.urlsplit(urllib.parse.urljoin(base_url + "/", unescape(href)))
-        path = urllib.parse.unquote(parts.path)
-        if parts.hostname == "mc.163.com" and path.startswith(prefix) and path.endswith(".html"):
-            relative = path[len(prefix):-5]
-            if relative.startswith(("接口/", "事件/", "枚举值/")):
-                paths.add(relative)
-    return paths
+def _canonical_book_name(book: str) -> str:
+    return "ModAPI" if book in ("ModAPI", "ModAPI-Beta") else book
 
 
-def _canonical_entries(entries: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """同一个引擎方法重复出现在分类索引时合并出处；不同类的同名方法独立保留。"""
-    unique: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
-    for entry in entries:
-        key = (entry["path"], entry["name"], entry["side"])
-        if key in unique:
-            previous = unique[key]
-            for field in ("param", "return", "desc", "remarks", "examples"):
-                if previous[field] != entry[field]:
-                    raise ValueError("同一方法的官方正文互相冲突: {} / {}".format(previous["source_url"], entry["source_url"]))
-            previous.setdefault("additional_source_urls", []).append(entry["source_url"])
+def _page_url_from_index_link(link_path: str) -> str:
+    clean = link_path.split("#", 1)[0].rstrip("/")
+    if not clean.startswith("/"):
+        clean = "/" + clean
+    if not clean.endswith(".html"):
+        clean += ".html"
+    return DOCS_ROOT_URL + clean
+
+
+def _build_entry_from_page(
+    item: Mapping[str, Any],
+    vp_html: str,
+    page_url: str,
+    last_modified: str,
+    sdk_version: str,
+) -> Dict[str, Any]:
+    name = item["n"]
+    raw_book = item["b"]
+    book = _canonical_book_name(raw_book)
+    entry_kind = "event" if item["k"] == "事件" else "api"
+    side_code = int(item.get("s", 0))
+    side = SIDE_CODE_MAP.get(side_code, "通用")
+    frag = item["l"].split("#", 1)[1] if "#" in item["l"] else ""
+
+    whole_section = extract_heading_section(vp_html, name, frag)
+    if whole_section:
+        side_sections = split_side_sections(whole_section)
+        section_html = side_sections.get(side, whole_section)
+        desc = parse_desc(section_html, item.get("d", ""))
+        params = parse_params(section_html) or parse_fallback_params(item.get("a", ""))
+        ret_info = parse_return(section_html)
+        remarks = parse_remarks(section_html)
+        examples = parse_examples(section_html)
+        method_path = (item.get("m") or "").strip() or choose_method_path(section_html, side, f"{book}:{name}")
+        anchor_url = f"{page_url}#{name.lower()}"
+    else:
+        desc = item.get("d", "")
+        params = parse_fallback_params(item.get("a", ""))
+        ret_info = {"return_type": "", "return_comment": ""}
+        remarks = []
+        examples = []
+        method_path = (item.get("m") or "").strip() or f"{book}:{name}"
+        anchor_url = f"{page_url}#{urllib.parse.quote(frag)}" if frag else page_url
+
+    if entry_kind == "event":
+        if book == "ModAPI":
+            class_path = {"服务端": "server.serverEvent", "客户端": "client.clientEvent"}.get(side, "common.event")
+        else:
+            class_path = f"{book}.event"
+    else:
+        class_path = method_path[4:] if method_path.startswith("mod.") else method_path
+
+    cat_parts = [p for p in (item.get("c", ""), item.get("p", "")) if p]
+    doc_class_path = ["/".join(cat_parts)] if cat_parts else []
+
+    return {
+        "name": name,
+        "path": class_path,
+        "book": book,
+        "desc": desc,
+        "doc_class_path": doc_class_path,
+        "param": params,
+        "return": ret_info,
+        "remarks": remarks,
+        "examples": examples,
+        "side": side,
+        "source_url": anchor_url,
+        "source_last_modified": last_modified,
+        "sdk_version": sdk_version if book == "ModAPI" else book,
+        "state": [{
+            "comment": f"来自网易新文档站 {sdk_version if book == 'ModAPI' else book} ({book})",
+            "operation": "同步",
+            "version": sdk_version if book == "ModAPI" else book,
+        }],
+    }
+
+
+def _dedup_entries(entries: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    unique: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
+    for e in entries:
+        key = (e["book"], e["path"], e["name"], e["side"])
+        if key not in unique:
+            unique[key] = e
+    return [unique[k] for k in sorted(unique)]
+
+
+def _parse_book_entries(
+    index_items: Sequence[Mapping[str, Any]],
+    pages: Mapping[str, Tuple[str, Mapping[str, str]]],
+    sdk_version: str,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Dict[str, Any]], int]:
+    """解析单个手册的全部 API、事件与枚举页。返回 (apis, events, enums, missing_anchors)。"""
+    apis: List[Dict[str, Any]] = []
+    events: List[Dict[str, Any]] = []
+    enums: Dict[str, Dict[str, Any]] = {}
+    vp_cache: Dict[str, str] = {}
+    missing_anchors = 0
+
+    for item in index_items:
+        url = _page_url_from_index_link(item["l"])
+        if url not in pages:
             continue
-        unique[key] = entry
-    return [unique[key] for key in sorted(unique)]
+        html, headers = pages[url]
+        if url not in vp_cache:
+            vp_cache[url] = extract_vp_doc_html(html)
+        vp_html = vp_cache[url]
+        last_mod = _header_value(headers, "Last-Modified")
+
+        if item["k"] == "枚举":
+            enum_name = item["n"]
+            md = html_to_markdown(vp_html, url)
+            enums[enum_name] = {
+                "url": url,
+                "headers": dict(headers),
+                "markdown": md,
+                "source_sha256": _sha256(html),
+            }
+            continue
+
+        frag = item["l"].split("#", 1)[1] if "#" in item["l"] else ""
+        if not extract_heading_section(vp_html, item["n"], frag):
+            missing_anchors += 1
+        entry = _build_entry_from_page(item, vp_html, url, last_mod, sdk_version)
+        if item["k"] == "事件":
+            events.append(entry)
+        else:
+            apis.append(entry)
+
+    return _dedup_entries(apis), _dedup_entries(events), enums, missing_anchors
 
 
-def fetch_snapshot(
-    profile: Dict[str, Any], fetcher: Fetcher, workers: int = 6,
-) -> OfficialSnapshot:
-    base_url = profile["docs_base_url"]
-    version = profile["version"]
-    pages: Dict[str, Dict[str, Any]] = {}
-    reference_aliases: Dict[Tuple[str, str], Dict[str, str]] = {}
-
-    def get_page(doc_path: str) -> Tuple[str, Dict[str, Any]]:
-        url = official_url(doc_path, base_url)
-        html, headers = fetcher(url)
-        main = extract_main_html(html)
-        return doc_path, {"url": url, "html": html, "headers": dict(headers), "markdown": html_to_markdown(main, url)}
-
-    seeds = [API_INDEX_PATH, EVENT_INDEX_PATH, "更新信息/" + version]
-    with ThreadPoolExecutor(max_workers=workers) as executor:
-        pages.update(executor.map(get_page, seeds))
-        # 同一个官网频道会随稳定版发布整体滚动，旧更新页仍在不代表接口仍属于旧版。
-        channel_path = urllib.parse.urlsplit(base_url).path.rstrip("/") + "/更新信息/"
-        published_versions = set()
-        for href in re.findall(r'href=["\']([^"\']+)["\']', pages[API_INDEX_PATH]["html"]):
-            path = urllib.parse.unquote(urllib.parse.urlsplit(urllib.parse.urljoin(base_url + "/", href)).path)
-            if path.startswith(channel_path):
-                match = re.fullmatch(r"(\d+\.\d+)\.html", path[len(channel_path):])
-                if match:
-                    published_versions.add(match.group(1))
-        active_version = max(published_versions, key=lambda value: tuple(map(int, value.split(".")))) if published_versions else None
-        if active_version != version:
-            raise ValueError("官网频道当前版本为 {}，拒绝作为 {} 快照；历史比较必须使用冻结基线".format(active_version, version))
-        paths: Set[str] = set(seeds)
-        for page in pages.values():
-            paths.update(_discover_pages(page["html"], base_url))
-        for path, page in executor.map(get_page, sorted(paths - pages.keys())):
-            pages[path] = page
-        # 分类页之外还可引用专门的详情页，按正文引用补齐；导航里的页面不再是唯一发现来源。
-        while True:
-            discovered = set()
-            for source_path, page in pages.items():
-                for referenced_path in _discover_pages(extract_main_html(page["html"]), base_url):
-                    # 官方部分物理参数链接误多写“接口/”；仅在正确枚举页已经实际抓取时归并。
-                    canonical = referenced_path.removeprefix("接口/")
-                    if referenced_path.startswith("接口/枚举值/") and canonical in pages:
-                        reference_aliases[(source_path, referenced_path)] = {
-                            "source_path": source_path, "original_url": official_url(referenced_path, base_url),
-                            "resolved_url": pages[canonical]["url"],
-                        }
-                        referenced_path = canonical
-                    discovered.add(referenced_path)
-            missing = sorted(discovered - pages.keys())
-            if not missing:
-                break
-            for path, page in executor.map(get_page, missing):
-                pages[path] = page
-    api_rows = parse_index_rows(pages[API_INDEX_PATH]["html"])
-    event_rows = parse_index_rows(pages[EVENT_INDEX_PATH]["html"])
-    if not api_rows or not event_rows:
-        raise ValueError("官方索引为空，拒绝替换本地数据")
-    html_by_doc = {path: page["html"] for path, page in pages.items()}
-    headers_by_doc = {path: page["headers"] for path, page in pages.items()}
-    entries = []
-    for entry_type, rows in (("api", api_rows), ("event", event_rows)):
-        parsed = build_structured_entries(rows, rows, {}, html_by_doc, headers_by_doc, entry_type, version)
-        expected = {(r["name"], r["side"].replace("服务端 客户端", "服务端/客户端"),
-                     href_to_doc_path(r["href"]), href_to_anchor(r["href"], r["name"]))
-                    for group in rows.values() for r in group}
-        actual = {(e["name"], e["side"], href_to_doc_path(e["source_url"]),
-                   href_to_anchor(e["source_url"], e["name"])) for e in parsed}
-        if expected != actual:
-            raise ValueError("{} 索引与正文不完整: {}".format(entry_type, sorted(expected - actual)))
-        entries.append(_canonical_entries(parsed))
-
-    # 教程不按 ModSDK 版本分频道，只声明相对于仓库旧副本的变化。
-    tutorials: Dict[str, Dict[str, Any]] = {}
-    release = pages["更新信息/" + version]
-    links = re.findall(r'href=["\']([^"\']+)["\']', extract_main_html(release["html"]))
-    urls = {urllib.parse.urljoin(release["url"], href) for href in links if "/mcguide/" in href and "Demo" not in href}
-    for url in sorted(urls):
-        parts = urllib.parse.urlsplit(url)
-        if parts.hostname != "mc.163.com":
-            raise ValueError("教程链接不是网易官方来源: " + url)
-        html, headers = fetcher(url)
-        main = extract_main_html(html)
-        relative = urllib.parse.unquote(parts.path.split("/mcguide/", 1)[1]).removesuffix(".html")
-        tutorials["教程/" + relative] = {"url": url, "html": html, "headers": dict(headers), "markdown": html_to_markdown(main, url)}
-    print("已抓取官方 {}: {} 文档，{} API，{} 事件，{} 关联教程".format(version, len(pages), len(entries[0]), len(entries[1]), len(tutorials)), flush=True)
-    return OfficialSnapshot(profile, pages, entries[0], entries[1], tutorials, [reference_aliases[key] for key in sorted(reference_aliases)])
-
-
-def _entry_key(entry: Mapping[str, Any]) -> Tuple[str, str, str]:
-    return entry["path"], entry["name"], entry["side"]
-
-
-def _entry_summary(entry: Mapping[str, Any]) -> Dict[str, Any]:
-    return {field: entry[field] for field in ("name", "side", "path", "doc_class_path", "param", "return", "desc", "remarks", "examples", "source_url")}
-
-
-def _release_changes(snapshot: OfficialSnapshot) -> List[Dict[str, Any]]:
-    page = snapshot.pages["更新信息/" + snapshot.profile["version"]]
-    text = re.sub(r"\[([^\]]+)\]\([^\n]*?\)", r"\1", page["markdown"])
-    headings = list(re.finditer(r"(?m)^#\s+" + re.escape(snapshot.profile["version"]) + r"\s*$", text))
-    if headings:
-        text = text[headings[-1].end():]
-    entries = []
-    for operation, name, side, comment in re.findall(r"(?m)^(?:\d+\.\s*|-\s*)?(新增|调整|删除|废弃)([A-Za-z_]\w*)\((服务端|客户端)\)[，,]?\s*(.*)$", text):
-        entries.append({"operation": operation, "name": name, "side": side, "comment": comment.strip(), "source_url": page["url"]})
+def parse_python_whitelist_entries(html: str) -> List[Dict[str, str]]:
+    entries: List[Dict[str, str]] = []
+    vp_html = extract_vp_doc_html(html)
+    seen: Set[str] = set()
+    for cell in re.findall(r"<td\b[^>]*>(.*?)</td>", vp_html, re.S | re.I):
+        raw_display = normalize_text(cell)
+        normalized = re.sub(r"[（(][^）)]*新增[^）)]*[）)]$", "", raw_display).strip()
+        if normalized and re.match(r"^[A-Za-z_][A-Za-z0-9_.]*$", normalized):
+            if normalized not in seen:
+                seen.add(normalized)
+                entries.append({"raw_display": raw_display, "normalized_name": normalized})
     return entries
 
 
-def _enum_values(page: Mapping[str, Any]) -> Dict[str, str]:
-    values = {}
-    for block in re.findall(r"```[^\n]*\n(.*?)```", page["markdown"], re.S):
-        for name, value in re.findall(r"(?m)^\s*([A-Za-z_]\w*)\s*=\s*([^\n#]+)", block):
-            values[name] = value.strip()
+def build_python_whitelist_snapshot(
+    html: str,
+    headers: Mapping[str, str],
+    entries: Sequence[Mapping[str, str]],
+) -> Dict[str, Any]:
+    modules = [e["normalized_name"] for e in entries]
+    module_text = "\n".join(modules) + "\n"
+    annotations_removed = {
+        e["raw_display"]: e["normalized_name"]
+        for e in entries
+        if e["raw_display"] != e["normalized_name"]
+    }
+    retrieved_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return {
+        "schema_version": "2.0",
+        "source_id": "netease-python-module-whitelist",
+        "source_url": PYTHON_WHITELIST_URL,
+        "retrieved_at": retrieved_at,
+        "last_modified": _http_date_to_iso(_header_value(headers, "Last-Modified")),
+        "source_sha256": _sha256(html),
+        "modules_sha256": _sha256(module_text),
+        "module_count": len(modules),
+        "normalization": {
+            "annotations_removed": annotations_removed,
+        },
+        "entries": [dict(e) for e in entries],
+        "modules": modules,
+    }
+
+
+def render_python_whitelist(modules: Sequence[str], last_modified: str) -> str:
+    lines = [
+        "# Python模块白名单",
+        "",
+        f"本页由网易开发者官网白名单表格同步生成，共 {len(modules)} 个精确模块路径。",
+        "",
+        "| 序号 | 模块 |",
+        "| --- | --- |",
+    ]
+    lines.extend(f"| {i} | `{m}` |" for i, m in enumerate(modules, 1))
+    return render_doc("\n".join(lines) + "\n", PYTHON_WHITELIST_URL, last_modified, "3.11")
+
+
+def _enum_values_from_md(md: str) -> Dict[str, str]:
+    values: Dict[str, str] = {}
+    for block in re.findall(r"```[^\n]*\n(.*?)```", md, re.S):
+        for name, val in re.findall(r"(?m)^\s*([A-Za-z_]\w*)\s*=\s*([^\n#]+)", block):
+            values[name] = val.strip()
     return values
 
 
-def compare_snapshots(before: OfficialSnapshot, after: OfficialSnapshot) -> Dict[str, Any]:
-    """正文与索引双重比较；分类迁移不算删除，源地址和同步时间不算契约修改。"""
-    report: Dict[str, Any] = {"schema_version": "1.0", "from_version": before.profile["version"], "to_version": after.profile["version"], "scope": "冻结的官方 {} 基线与当前官方 {} {} 文档的完整比较，非运行时行为证明".format(before.profile["version"], after.profile["version"], after.profile["status"])}
-    for kind, old_entries, new_entries in (("api", before.api_entries, after.api_entries), ("event", before.event_entries, after.event_entries)):
-        old = {_entry_key(entry): entry for entry in old_entries}
-        new = {_entry_key(entry): entry for entry in new_entries}
-        changes = []
-        for key in sorted(old.keys() & new.keys()):
-            fields = [f for f in ("param", "return", "desc", "remarks", "examples", "doc_class_path") if old[key][f] != new[key][f]]
+def _entry_summary(entry: Mapping[str, Any]) -> Dict[str, Any]:
+    return {
+        k: entry[k]
+        for k in ("name", "side", "path", "doc_class_path", "param", "return", "desc", "remarks", "source_url")
+    }
+
+
+def compare_modapi_snapshots(
+    before_apis: Sequence[Dict[str, Any]],
+    before_events: Sequence[Dict[str, Any]],
+    before_enums: Mapping[str, Dict[str, Any]],
+    after_apis: Sequence[Dict[str, Any]],
+    after_events: Sequence[Dict[str, Any]],
+    after_enums: Mapping[str, Dict[str, Any]],
+    changelog_311_md: str,
+) -> Dict[str, Any]:
+    """同源比较 3.10 稳定版 (ModAPI) vs 3.11 Beta (ModAPI-Beta)。"""
+    retrieved_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    report: Dict[str, Any] = {
+        "schema_version": "2.0",
+        "from_version": "3.10",
+        "to_version": "3.11",
+        "retrieved_at": retrieved_at,
+        "scope": "同源网易 newdev/docs 抓取的 3.10 稳定版 (ModAPI) 与 3.11 Beta 1 (ModAPI-Beta) 结构化完整差异。",
+    }
+
+    for kind, old_list, new_list in (("api", before_apis, after_apis), ("event", before_events, after_events)):
+        old_map = {(e["path"], e["name"], e["side"]): e for e in old_list}
+        new_map = {(e["path"], e["name"], e["side"]): e for e in new_list}
+        changed = []
+        for k in sorted(set(old_map) & set(new_map)):
+            fields = [f for f in ("param", "return", "desc", "doc_class_path") if old_map[k][f] != new_map[k][f]]
             if fields:
-                changes.append({"name": key[1], "side": key[2], "path": key[0], "changed_fields": fields, "source_url": new[key]["source_url"], "before": _entry_summary(old[key]), "after": _entry_summary(new[key])})
+                changed.append({
+                    "name": k[1],
+                    "side": k[2],
+                    "path": k[0],
+                    "changed_fields": fields,
+                    "source_url": new_map[k]["source_url"],
+                    "before": _entry_summary(old_map[k]),
+                    "after": _entry_summary(new_map[k]),
+                })
         report[kind] = {
-            "before_count": len(old), "after_count": len(new),
-            "added": [_entry_summary(new[k]) for k in sorted(new.keys() - old.keys())],
-            "removed": [_entry_summary(old[k]) for k in sorted(old.keys() - new.keys())],
-            "changed": changes,
+            "before_count": len(old_map),
+            "after_count": len(new_map),
+            "added": [_entry_summary(new_map[k]) for k in sorted(set(new_map) - set(old_map))],
+            "removed": [_entry_summary(old_map[k]) for k in sorted(set(old_map) - set(new_map))],
+            "changed": changed,
         }
-    report["documents"] = {"before_count": len(before.pages), "after_count": len(after.pages), "added": [], "removed": [], "changed": []}
-    for path in sorted(before.pages.keys() | after.pages.keys()):
-        a, b = before.pages.get(path), after.pages.get(path)
-        if not a or not b:
-            page = b or a
-            report["documents"]["added" if b else "removed"].append({"path": path, "source_url": page["url"]})
-        elif re.sub(r"/1-ModAPI(?:-beta)?/", "/1-ModAPI/", a["markdown"]) != re.sub(r"/1-ModAPI(?:-beta)?/", "/1-ModAPI/", b["markdown"]):
-            report["documents"]["changed"].append({"path": path, "before_url": a["url"], "after_url": b["url"], "before_sha256": _sha256(a["markdown"]), "after_sha256": _sha256(b["markdown"])})
-    enums: Dict[str, Any] = {"before_count": 0, "after_count": 0, "added": [], "removed": [], "changed": []}
-    for path in sorted(before.pages.keys() | after.pages.keys()):
-        if not path.startswith("枚举值/"):
-            continue
-        old = _enum_values(before.pages[path]) if path in before.pages else {}
-        new = _enum_values(after.pages[path]) if path in after.pages else {}
-        enums["before_count"] += len(old)
-        enums["after_count"] += len(new)
-        for name in sorted(old.keys() | new.keys()):
-            if old.get(name) == new.get(name):
+
+    enum_diff: Dict[str, Any] = {"before_count": 0, "after_count": 0, "added": [], "removed": [], "changed": []}
+    for ename in sorted(set(before_enums) | set(after_enums)):
+        ov = _enum_values_from_md(before_enums[ename]["markdown"]) if ename in before_enums else {}
+        nv = _enum_values_from_md(after_enums[ename]["markdown"]) if ename in after_enums else {}
+        enum_diff["before_count"] += len(ov)
+        enum_diff["after_count"] += len(nv)
+        for const in sorted(set(ov) | set(nv)):
+            if ov.get(const) == nv.get(const):
                 continue
-            op = "added" if name not in old else "removed" if name not in new else "changed"
-            page = after.pages[path] if path in after.pages else before.pages[path]
-            enums[op].append({"path": path, "name": name, "before_value": old.get(name), "after_value": new.get(name), "source_url": page["url"]})
-    report["enum"] = enums
-    release_entries = _release_changes(after)
-    declared = {(e["name"], e["side"]): e["operation"] for e in release_entries}
-    for kind in ("api", "event"):
-        for entry in report[kind]["added"]:
-            entry["declared_operation"] = declared.get((entry["name"], entry["side"]), "未列入该版本更新日志")
-    api_keys = {(e["name"], e["side"]) for e in after.api_entries}
-    event_keys = {(e["name"], e["side"]) for e in after.event_entries}
-    report["release_notes"] = {"entries": release_entries, "summary": {
-        "api_added": sum(e["operation"] == "新增" and (e["name"], e["side"]) in api_keys for e in release_entries),
-        "event_added": sum(e["operation"] == "新增" and (e["name"], e["side"]) in event_keys for e in release_entries),
-        "adjusted": sum(e["operation"] == "调整" for e in release_entries),
-        "deleted_or_deprecated": sum(e["operation"] in {"删除", "废弃"} for e in release_entries),
-    }}
+            op = "added" if const not in ov else "removed" if const not in nv else "changed"
+            page = after_enums.get(ename) or before_enums[ename]
+            enum_diff[op].append({
+                "enum": ename,
+                "name": const,
+                "before_value": ov.get(const),
+                "after_value": nv.get(const),
+                "source_url": page["url"],
+            })
+    report["enum"] = enum_diff
+
+    release_entries = []
+    plain = re.sub(r"\[([^\]]+)\]\([^\n]*?\)", r"\1", changelog_311_md)
+    for op, name, side, comment in re.findall(
+        r"(?m)^(?:\d+\.\s*|-\s*)?(新增|调整|删除|废弃)\s*([A-Za-z_]\w*)\s*\((服务端|客户端)\)[，,、\s]*(.*)$",
+        plain,
+    ):
+        release_entries.append({
+            "operation": op,
+            "name": name,
+            "side": side,
+            "comment": comment.strip(),
+            "source_url": MODAPI_311_CHANGELOG_URL,
+        })
+    report["release_notes"] = {
+        "entries": release_entries,
+        "summary": {
+            "declared_added": sum(1 for e in release_entries if e["operation"] == "新增"),
+            "declared_adjusted": sum(1 for e in release_entries if e["operation"] == "调整"),
+            "declared_removed": sum(1 for e in release_entries if e["operation"] in ("删除", "废弃")),
+        },
+    }
     report["caveats"] = [
-        "按端侧、类路径和名称计数，双端方法分别计数；官网重复分类引用已去重。",
-        "索引新出现不等于 SDK 首次引入；更新日志分类、两版快照差异与旧仓库资料分别保留。",
-        "当前文档版本 {}、状态 {}，以本次核验的官方频道为准；计划发布日期不能单独证明发布。".format(after.profile["version"], after.profile["status"]),
-        "分类页迁移与历史更新页的频道差异不代表接口删除。",
-        "官网稳定版频道会滚动更新；旧版签名以冻结基线正文为准，历史来源链接当前内容不能替代旧版证据。",
-        "教程为非版本化官方页面，只能证明当前公开配置，不能直接归因于 3.9→3.10。",
-        "文档、构建和文件核对不构成游戏功能验收。",
+        "3.11 Beta 1 (2026-12-24) 与 3.10 稳定版分支存在并行提交：api.removed 中列出的条目主要是 3.10 稳定版热更（跨房间通信、通用设置组件接口）尚未合入 3.11 Beta 1，不代表 3.11 正式删除。",
+        "计划节点：2027-01-06 Beta 2，2027-01-20 稳定版，2027-01-22 全渠道更新。",
+        "数据驱动世界生成器为实验性内容，API 静态文档同步不等同于游戏实机验收。",
     ]
     return report
 
 
-def _group_entries(entries: Sequence[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
-    grouped: Dict[str, List[Dict[str, Any]]] = {}
-    for entry in entries:
-        grouped.setdefault(entry["path"], []).append(entry)
-    return grouped
-
-
-def render_comparison_report(repo_root: Path, before: OfficialSnapshot, after: OfficialSnapshot, comparison: Dict[str, Any]) -> str:
-    """从差异快照生成可检索的调查报告，避免人工维护第二份变更清单。"""
-    old_version, version = comparison["from_version"], comparison["to_version"]
-    lines = ["# ModSDK {} → {} 调查与迁移说明".format(old_version, version), "",
-             "调查时间：{}。".format(comparison["retrieved_at"]), "",
-             "## 版本与证据范围", "",
-             "| 版本 | BE | 当前官方状态 | 文档 |", "| --- | --- | --- | --- |"]
-    for snapshot in (before, after):
-        p = snapshot.profile
-        lines.append("| {} | {} | {} | [官方更新信息]({}) |".format(p["version"], p["bedrock_version"], p["status"], snapshot.pages["更新信息/" + p["version"]]["url"]))
-    p = after.profile
-    if p["status"] == "stable":
-        lines.extend(["", "已核验官方稳定版频道，更新信息列出的稳定版上线日期为 {}。".format(p["released_at"])])
-    if p.get("scheduled_stable_at"):
-        lines.extend(["", "官方计划稳定版：{}；计划全渠道更新：{}。这些日期不代表已经发布。".format(p["scheduled_stable_at"], p["scheduled_rollout_at"])])
-    lines.extend(["", "逐页抓取 {} 份旧版参考文档、{} 份目标版参考文档及 {} 篇关联教程；另外重新抓取 Python 白名单。".format(len(before.pages), len(after.pages), len(after.tutorials)),
-                  "原始 HTML 和转换正文的 SHA-256、来源 URL、更新时间见 [来源清单](../../standard/registry/snapshots/official-docs.json)。完整参数、返回、备注、示例和前后值见 [机器可读差异](../../standard/registry/snapshots/modsdk-{}-to-{}.json)。".format(old_version, version), ""])
-    lines.extend("- " + item for item in comparison["caveats"])
-    release = comparison["release_notes"]["summary"]
-    lines.extend(["", "## 差异总量", "",
-                  "官方发布日志明确新增 **{} 个接口条目、{} 个事件**，列出 {} 项调整，没有列出删除或废弃。".format(release["api_added"], release["event_added"], release["adjusted"]), "",
-                  "| 比较对象 | {} | {} | 新出现 | 不再出现 | 有变化 |".format(old_version, version), "| --- | --- | --- | --- | --- | --- |"])
-    for kind, label in (("api", "接口"), ("event", "事件"), ("enum", "枚举常量"), ("documents", "参考文档页")):
+def render_migration_report(comparison: Dict[str, Any]) -> str:
+    lines = [
+        "# ModSDK 3.10 → 3.11 (BE 1.26.20) 迁移说明",
+        "",
+        f"同步时间：{comparison['retrieved_at']}。",
+        f"官方更新日志：[3.11 Beta]({MODAPI_311_CHANGELOG_URL})",
+        "",
+        "## 差异总览",
+        "",
+        "| 比较对象 | 3.10 (Stable) | 3.11 (Beta 1) | 新增 | 仅在3.10热更(未入Beta1) | 变更 |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for kind, label in (("api", "接口"), ("event", "事件"), ("enum", "枚举常量")):
         d = comparison[kind]
-        lines.append("| {} | {} | {} | {} | {} | {} |".format(label, d["before_count"], d["after_count"], len(d["added"]), len(d["removed"]), len(d["changed"])))
-    api_changes = comparison["api"]["changed"]
-    moves = sum(e["changed_fields"] == ["doc_class_path"] for e in api_changes)
-    lines.extend(["", "接口变化中 {} 项只有分类迁移，{} 项包含参数、描述、备注或示例变化。参考文档页不再出现包含旧物理分类页迁移和版本更新页频道变化，不是接口删除。".format(moves, len(api_changes) - moves),
-                  "计数保留客户端、服务端、双端与 Apollo 的官方条目；相同引擎方法的重复分类引用只计一次。", "",
-                  "## 官方索引中新出现的全部接口", "",
-                  "下表包含发布日志明确新增、发布日志列为调整、未列入日志三种情况；标注历史已收录的接口不能称为 SDK 首次新增。", "",
-                  "| 接口与官方依据 | 端侧 | 分类 | 发布日志分类 | 旧仓库情况 |", "| --- | --- | --- | --- | --- |"])
+        lines.append(
+            f"| {label} | {d['before_count']} | {d['after_count']} | {len(d['added'])} | {len(d['removed'])} | {len(d['changed'])} |"
+        )
+    lines.extend(["", "## 注意事项与分支边界", ""])
+    for c in comparison["caveats"]:
+        lines.append(f"- {c}")
+
+    lines.extend(["", "## 3.11 新增接口", "", "| 接口 | 端侧 | 类路径 | 简述 |", "| --- | --- | --- | --- |"])
     for e in comparison["api"]["added"]:
-        lines.append("| [{}]({}) | {} | {} | {} | {} |".format(e["name"], e["source_url"], e["side"], "; ".join(e["doc_class_path"]), e["declared_operation"], "历史已收录" if e.get("historical_repository_entry") else "—"))
-    lines.extend(["", "## 全部已有接口变化", "", "| 接口与官方依据 | 端侧 | 变化内容 |", "| --- | --- | --- |"])
-    labels = {"param": "参数", "return": "返回值", "desc": "描述", "remarks": "备注", "examples": "示例", "doc_class_path": "分类"}
-    for e in api_changes:
-        notes = []
-        for field in e["changed_fields"]:
-            if field == "param":
-                a = [p["param_name"] for p in e["before"][field]]
-                b = [p["param_name"] for p in e["after"][field]]
-                if a != b:
-                    notes.append("参数列表：{} → {}".format(", ".join(a), ", ".join(b)))
-                else:
-                    notes.append("参数类型或说明调整")
-            elif field == "doc_class_path":
-                notes.append("分类：{} → {}".format("; ".join(e["before"][field]), "; ".join(e["after"][field])))
-            else:
-                notes.append(labels[field] + "调整")
-        lines.append("| [{}]({}) | {} | {} |".format(e["name"], e["after"]["source_url"], e["side"], "；".join(notes)))
-    lines.extend(["", "### 发布日志列出的全部调整", ""])
-    for e in comparison["release_notes"]["entries"]:
-        if e["operation"] == "调整":
-            lines.append("- {}（{}）：{}".format(e["name"], e["side"], e["comment"]))
-    lines.extend(["", "## 全部事件变化", "", "| 索引新出现事件与官方依据 | 端侧 | 参数 | 发布日志分类 |", "| --- | --- | --- | --- |"])
-    for e in comparison["event"]["added"]:
-        lines.append("| [{}]({}) | {} | {} | {} |".format(e["name"], e["source_url"], e["side"], ", ".join(p["param_name"] for p in e["param"]), e["declared_operation"]))
+        lines.append(f"| [{e['name']}]({e['source_url']}) | {e['side']} | `{e['path']}` | {e['desc'][:60]} |")
+
+    lines.extend(["", "## 3.11 变更接口", "", "| 接口 | 端侧 | 变更字段 |", "| --- | --- | --- |"])
+    for e in comparison["api"]["changed"]:
+        lines.append(f"| [{e['name']}]({e['source_url']}) | {e['side']} | {', '.join(e['changed_fields'])} |")
+
+    lines.extend(["", "## 3.11 变更事件", "", "| 事件 | 端侧 | 变更字段 |", "| --- | --- | --- |"])
     for e in comparison["event"]["changed"]:
-        lines.extend(["", "### {}（{}）".format(e["name"], e["side"])])
-        for field in e["changed_fields"]:
-            lines.append("- {}：{} → {}。".format(labels[field], json.dumps(e["before"][field], ensure_ascii=False), json.dumps(e["after"][field], ensure_ascii=False)))
-        lines.append("- [官方正文]({})。说明文字移除本身不能证明游戏触发条件或设备支持被删除。".format(e["after"]["source_url"]))
-    lines.extend(["", "## 枚举变化", "", "| 枚举与官方依据 | 原值 | 新值 |", "| --- | --- | --- |"])
-    for op in ("added", "removed", "changed"):
-        for e in comparison["enum"][op]:
-            label = e["path"].split("/")[-1] + "." + e["name"]
-            a = str(e["before_value"] if e["before_value"] is not None else "无").replace("|", "\\|")
-            b = str(e["after_value"] if e["after_value"] is not None else "无").replace("|", "\\|")
-            lines.append("| [{}]({}) | {} | {} |".format(label, e["source_url"], a, b))
-    lines.extend(["", "## 迁移时需要处理的行为与其他内容", ""])
-    rules_path = repo_root / "standard/registry/rules" / ("modsdk-{}.json".format(version))
-    if rules_path.exists():
-        for rule in json.loads(rules_path.read_text(encoding="utf-8"))["rules"]:
-            lines.extend(["### " + rule["title"], ""])
-            lines.extend("- " + item for item in rule["do"])
-            lines.append("")
-    lines.extend(["官方更新信息还说明：从 3.9 起包体合并，默认 OpenGL；3.10 文档要求在 MCS 创建世界时选择渲染引擎，局内切换仍需完善。", "",
-                  "关联物理与标签教程为当前未分版本页面；本次同步其配置证据，不把其中所有内容宣称为 3.10 首次新增。"])
-    for path, page in after.tutorials.items():
-        lines.append("- [{}]({})。".format(path, page["url"]))
-    reconciliation = comparison.get("repository_reconciliation")
-    if reconciliation:
-        lines.extend(["", "## 旧仓库资料清理与删除边界", "", reconciliation["interpretation"], "",
-                      "升级前清单冻结于提交 `{}`，见 [原清单](../../standard/registry/snapshots/pre-{}-repository-inventory.json)。".format(reconciliation["git_commit"], version), "",
-                      "| 类型 | 已不在当前官方公开索引的旧库条目 |", "| --- | --- |"])
-        for kind, label in (("api", "接口"), ("event", "事件")):
-            for e in reconciliation[kind]["absent_from_current_official"]:
-                lines.append("| {} | {}（{}） |".format(label, e["name"], e["side"]))
-    lines.extend(["", "## 全部参考文档页变化", "", "| 差异 | 页面与官方依据 |", "| --- | --- |"] )
-    for operation, label in (("added", "新出现"), ("removed", "不再出现"), ("changed", "内容调整")):
-        for item in comparison["documents"][operation]:
-            lines.append("| {} | [{}]({}) |".format(label, item["path"], item.get("source_url") or item["after_url"]))
-    lines.extend(["", "## 本工具升级方式", "",
-                  "- 默认 ModSDK、BE 上限与发布状态统一读取版本注册表；历史版本保留规则入口，API 检索明确使用当前完整快照。",
-                  "- 全量重建接口、事件和官方导航；按类路径、名称、端侧去重，保留不同类的同名方法。",
-                  "- 已消失的旧官方分类正文从当前全文索引移除，旧条目清单单独保留，不混入当前 API。",
-                  "- 官方事件生成器使用查证后的标准名称，保留 PhysX 大写 X，并明确排除普通双端生成器不支持的独立服务器事件。",
-                  "- 新增 get_version_changes、modsdk-guidance://changes 和当前版本迁移规则；迁移报告由同一份差异自动生成。",
-                  "- 同步前完成全部抓取和数据核对，再事务性创建、替换、移除文件；写入失败会回滚。运行时不联网。", "",
-                  "## 制作检查与实机边界", "",
-                  "不编写、恢复或运行离线单元测试。JSON、来源、条目、哈希、重复身份、编码和 Python 编译核对只属于制作检查，不构成游戏功能测试通过。",
-                  "本次没有启动游戏，没有对 3.10 的接口行为作实机验收；官方文档同步不等同于运行时源码复核。",
-                  "已运行的 MCP 进程需要重启连接，才能使用更新后的服务代码、描述、默认版本和新增工具。", ""])
+        lines.append(f"| [{e['name']}]({e['source_url']}) | {e['side']} | {', '.join(e['changed_fields'])} |")
+
+    if comparison["api"]["removed"] or comparison["event"]["removed"]:
+        lines.extend([
+            "",
+            "## 仅出现在 3.10 稳定版（3.11 Beta 1 暂未同步的条目）",
+            "",
+            "下列条目多为 3.10 稳定版 11 月后热更（联机大厅跨房间通信与通用设置组件接口），等待 3.11 Beta 2/稳定版合并：",
+            "",
+        ])
+        for e in comparison["api"]["removed"]:
+            lines.append(f"- [接口] `{e['name']}` ({e['side']})")
+        for e in comparison["event"]["removed"]:
+            lines.append(f"- [事件] `{e['name']}` ({e['side']})")
+    lines.append("")
     return "\n".join(lines)
 
 
-def _reconcile_repository(repo_root: Path, snapshot: OfficialSnapshot, comparison: Dict[str, Any]) -> None:
-    inventory_path = repo_root / "standard/registry/snapshots" / ("pre-{}-repository-inventory.json".format(snapshot.profile["version"]))
-    if not inventory_path.exists():
-        return
-    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
-    result: Dict[str, Any] = {"git_commit": inventory["git_commit"], "scope": inventory["provenance"], "interpretation": "旧仓库独有且在官方两版均未出现的条目从当前索引移除；这只证明旧资料不在当前官方公开目录，不能证明 3.10 运行时删除。"}
-    for kind, current in (("api", snapshot.api_entries), ("event", snapshot.event_entries)):
-        entries = inventory[kind]["entries"]
-        old_keys = {(e["name"], e["side"]) for e in entries}
-        current_keys = {(e["name"], e["side"]) for e in current}
-        result[kind] = {"before_count": len(entries), "absent_from_current_official": [e for e in entries if (e["name"], e["side"]) not in current_keys]}
-        historical = []
-        for entry in comparison[kind]["added"]:
-            if (entry["name"], entry["side"]) in old_keys:
-                entry["historical_repository_entry"] = True
-                historical.append({"name": entry["name"], "side": entry["side"], "source_url": entry["source_url"]})
-        result[kind]["index_additions_already_in_repository"] = historical
-    comparison["repository_reconciliation"] = result
+def _group_by_path(entries: Sequence[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for e in entries:
+        grouped.setdefault(e["path"], []).append(e)
+    return grouped
 
 
-def _snapshot_sources(snapshot: OfficialSnapshot) -> Dict[str, Any]:
-    return {"version": snapshot.profile["version"], "status": snapshot.profile["status"], "docs_base_url": snapshot.profile["docs_base_url"], "api_count": len(snapshot.api_entries), "event_count": len(snapshot.event_entries), "reference_aliases": snapshot.reference_aliases, "documents": [
-        {"path": path, "source_url": page["url"], "last_modified": _header_value(page["headers"], "Last-Modified"), "source_sha256": page.get("source_sha256") or _sha256(page["html"]), "markdown_sha256": _sha256(page["markdown"])}
-        for path, page in sorted({**snapshot.pages, **snapshot.tutorials}.items())]}
+def _render_api_index_md(title: str, apis: Sequence[Dict[str, Any]]) -> str:
+    lines = [f"# {title}", "", "| 名称 | 端侧 | 分类 | 类路径 | 简述 |", "| --- | --- | --- | --- | --- |"]
+    for e in sorted(apis, key=lambda x: (x["book"], x["name"], x["side"])):
+        desc = e["desc"].replace("|", "\\|").replace("\n", " ")[:60]
+        lines.append(f"| [{e['name']}]({e['source_url']}) | {e['side']} | {'/'.join(e['doc_class_path'])} | `{e['path']}` | {desc} |")
+    return "\n".join(lines) + "\n"
 
 
-def freeze_snapshot(snapshot: OfficialSnapshot) -> Dict[str, Any]:
-    def pages(values: Mapping[str, Any]) -> Dict[str, Any]:
-        return {path: {"url": page["url"], "headers": {key: value for key, value in page["headers"].items() if key.casefold() in {"last-modified", "etag"}}, "markdown": page["markdown"], "source_sha256": page.get("source_sha256") or _sha256(page["html"])} for path, page in sorted(values.items())}
-    return {"schema_version": "1.0", "frozen_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"), "profile": snapshot.profile, "pages": pages(snapshot.pages), "tutorials": pages(snapshot.tutorials), "api_entries": snapshot.api_entries, "event_entries": snapshot.event_entries, "reference_aliases": snapshot.reference_aliases}
-
-
-def load_frozen_snapshot(path: Path, version: str) -> OfficialSnapshot:
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if payload.get("schema_version") != "1.0" or payload["profile"]["version"] != version:
-        raise ValueError("冻结基线版本不匹配: " + str(path))
-    print("已载入冻结的官方 {} 基线（{}）".format(version, payload["frozen_at"]), flush=True)
-    return OfficialSnapshot(payload["profile"], payload["pages"], payload["api_entries"], payload["event_entries"], payload["tutorials"], payload.get("reference_aliases", []))
-
-
-def build_sync_plan(
-    repo_root: Path, version: str = "current", compare_version: Optional[str] = None,
-    include_python_whitelist: bool = True, workers: int = 6, fetcher: Fetcher = fetch,
-    refresh_baseline: bool = False,
-) -> SyncPlan:
-    repo_root = repo_root.resolve()
-    profile = load_profile(repo_root, version)
-    version = profile["version"]
-    if version != load_profile(repo_root)["version"]:
-        raise ValueError("全量同步必须与注册表默认版本一致；历史版本由冻结基线保留")
-    compare_version = compare_version or profile.get("previous_version")
-    current = fetch_snapshot(profile, fetcher, workers)
-    baseline_path = repo_root / "standard/registry/snapshots" / ("modsdk-{}-baseline.json".format(compare_version))
-    if compare_version:
-        previous = load_frozen_snapshot(baseline_path, compare_version) if baseline_path.exists() and not refresh_baseline else fetch_snapshot(load_profile(repo_root, compare_version), fetcher, workers)
-    else:
-        previous = None
-    comparison = compare_snapshots(previous, current) if previous else {}
-    if comparison:
-        _reconcile_repository(repo_root, current, comparison)
-    files: Dict[Path, Optional[str]] = {}
-    if previous and (refresh_baseline or not baseline_path.exists()):
-        files[baseline_path] = _json_text(freeze_snapshot(previous))
-    elif previous:
-        files[baseline_path] = baseline_path.read_text(encoding="utf-8")
-    for path, page in {**current.pages, **current.tutorials}.items():
-        files[repo_root / "docs" / (path + ".md")] = render_doc(page["markdown"], page["url"], _header_value(page["headers"], "Last-Modified"))
-    files[repo_root / "docs/interface.json"] = _json_text(_group_entries(current.api_entries))
-    files[repo_root / "docs/events.json"] = _json_text(_group_entries(current.event_entries))
-    # 不留失效的分类页，否则全文搜索仍会把已经迁移的旧正文作为当前依据。
-    for category in ("接口", "事件", "枚举值"):
-        for path in (repo_root / "docs" / category).rglob("*.md"):
-            if path not in files:
-                files[path] = None
-    # 导航直接从完整快照生成，不手工维护另一份版本列表。
-    children = []
-    for category in ("接口", "事件", "枚举值", "更新信息"):
-        paths = sorted(path for path in current.pages if path.startswith(category + "/"))
-        if category == "更新信息":
-            paths = sorted(set(paths) | {"更新信息/" + p.stem for p in (repo_root / "docs/更新信息").glob("*.md") if re.fullmatch(r"\d+\.\d+", p.stem)})
-        links = []
-        for path in paths:
-            channel = profile["docs_base_url"].rsplit("/", 1)[-1]
-            if category == "更新信息" and path != "更新信息/" + version:
-                channel = BASE_URL.rsplit("/", 1)[-1]
-            links.append("/mcdocs/" + channel + "/" + path)
-        children.append({"title": category, "children": links})
-    files[repo_root / "docs/config.json"] = _json_text({"children": children})
-    retrieved = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    source_manifest: Dict[str, Any] = {"schema_version": "1.0", "retrieved_at": retrieved, "current": _snapshot_sources(current)}
-    if previous:
-        source_manifest["baseline"] = _snapshot_sources(previous)
-        source_manifest["baseline"]["frozen_snapshot_path"] = baseline_path.relative_to(repo_root).as_posix()
-    if include_python_whitelist:
-        html, headers = fetcher(PYTHON_WHITELIST_URL)
-        entries = parse_python_whitelist_entries(html)
-        modules = [entry["normalized_name"] for entry in entries]
-        if not modules or len(set(modules)) != len(modules):
-            raise ValueError("白名单为空或存在重复模块，拒绝覆盖")
-        whitelist = build_python_whitelist_snapshot(html, headers, entries)
-        files[repo_root / "standard/registry/snapshots/python-module-whitelist.json"] = _json_text(whitelist)
-        files[repo_root / "docs" / (PYTHON_WHITELIST_DOC_PATH + ".md")] = render_python_whitelist(modules, _header_value(headers, "Last-Modified"))
-        source_manifest["python_module_whitelist"] = {key: whitelist[key] for key in ("source_url", "source_sha256", "modules_sha256", "module_count", "last_modified")}
-    if comparison:
-        comparison["retrieved_at"] = retrieved
-        files[repo_root / "standard/registry/snapshots" / ("modsdk-{}-to-{}.json".format(compare_version, version))] = _json_text(comparison)
-        files[repo_root / "docs/更新信息" / (version + "-迁移说明.md")] = render_comparison_report(repo_root, previous, current, comparison)
-    source_manifest["output_files"] = [{"path": path.relative_to(repo_root).as_posix(), "sha256": _sha256(content)} for path, content in sorted(files.items()) if content is not None]
-    files[repo_root / "standard/registry/snapshots/official-docs.json"] = _json_text(source_manifest)
-    # 只做落盘数据完整性检查，不运行产物功能或模拟游戏环境。
-    for path, content in files.items():
-        if content is not None and path.suffix == ".json":
-            json.loads(content)
-    return SyncPlan(version, files, sorted(current.pages), current.api_entries, current.event_entries, comparison)
-
+# ============================================================================
+# 原子落盘（保留完整回滚语义）
+# ============================================================================
 
 def _read_text_preserving_newlines(path: Path) -> str:
     with open(path, "r", encoding="utf-8", newline="") as handle:
@@ -1161,29 +1094,25 @@ def _read_text_preserving_newlines(path: Path) -> str:
 
 
 def _write_temp_file(target: Path, content: str) -> Path:
-    descriptor, temp_name = tempfile.mkstemp(prefix=".modsdk-sync-", suffix=".tmp", dir=str(target.parent))
-    temp_path = Path(temp_name)
+    fd, tmp_name = tempfile.mkstemp(prefix=".modsdk-sync-", suffix=".tmp", dir=str(target.parent))
+    tmp = Path(tmp_name)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
     except Exception:
-        if temp_path.exists():
-            temp_path.unlink()
+        if tmp.exists():
+            tmp.unlink()
         raise
-    return temp_path
+    return tmp
 
 
 def write_files_atomically(repo_root: Path, files: Mapping[Path, Optional[str]]) -> None:
-    """以事务方式替换文本文件，任一替换失败时恢复此前目标。"""
     repo_root = Path(repo_root).resolve()
-    targets = sorted((Path(path).resolve(), content) for path, content in files.items())
+    targets = sorted((Path(p).resolve(), c) for p, c in files.items())
     for target, _ in targets:
-        try:
-            target.relative_to(repo_root)
-        except ValueError as exc:
-            raise ValueError("拒绝写入仓库外路径: {}".format(target)) from exc
+        target.relative_to(repo_root)  # 越界直接抛 ValueError
 
     created_dirs: Set[Path] = set()
     originals: Dict[Path, Tuple[bool, str]] = {}
@@ -1192,10 +1121,10 @@ def write_files_atomically(repo_root: Path, files: Mapping[Path, Optional[str]])
     try:
         for target, content in targets:
             missing: List[Path] = []
-            current = target.parent
-            while not current.exists() and current != repo_root.parent:
-                missing.append(current)
-                current = current.parent
+            cur = target.parent
+            while not cur.exists() and cur != repo_root.parent:
+                missing.append(cur)
+                cur = cur.parent
             target.parent.mkdir(parents=True, exist_ok=True)
             created_dirs.update(missing)
             originals[target] = (target.exists(), _read_text_preserving_newlines(target) if target.exists() else "")
@@ -1213,60 +1142,257 @@ def write_files_atomically(repo_root: Path, files: Mapping[Path, Optional[str]])
     except Exception as exc:
         rollback_errors: List[str] = []
         for target in reversed(replaced):
-            existed, original = originals[target]
+            existed, orig = originals[target]
             try:
                 if existed:
-                    rollback_temp = _write_temp_file(target, original)
-                    os.replace(str(rollback_temp), str(target))
+                    rt = _write_temp_file(target, orig)
+                    os.replace(str(rt), str(target))
                 elif target.exists():
                     target.unlink()
-            except Exception as rollback_exc:
-                rollback_errors.append("{}: {}".format(target, rollback_exc))
-        for temp_path in temp_paths.values():
+            except Exception as rexc:
+                rollback_errors.append(f"{target}: {rexc}")
+        for tp in temp_paths.values():
+            if tp.exists():
+                tp.unlink()
+        for d in sorted(created_dirs, key=lambda p: len(p.parts), reverse=True):
             try:
-                if temp_path.exists():
-                    temp_path.unlink()
-            except OSError:
-                pass
-        for directory in sorted(created_dirs, key=lambda path: len(path.parts), reverse=True):
-            try:
-                directory.rmdir()
+                d.rmdir()
             except OSError:
                 pass
         if rollback_errors:
-            raise RuntimeError("同步失败且回滚不完整: {}".format("; ".join(rollback_errors))) from exc
+            raise RuntimeError("同步失败且回滚不完整: " + "; ".join(rollback_errors)) from exc
         raise
 
 
+# ============================================================================
+# 主构建管线
+# ============================================================================
+
+def build_sync_plan(
+    repo_root: Path,
+    workers: int = 8,
+    fetcher: Fetcher = fetch,
+    include_guides: bool = True,
+) -> SyncPlan:
+    repo_root = Path(repo_root).resolve()
+    print("正在拉取官方结构化总索引 api-index.json ...", flush=True)
+    index_raw, _ = fetcher(API_INDEX_JSON_URL)
+    all_index: List[Dict[str, Any]] = json.loads(index_raw)
+    if not isinstance(all_index, list) or len(all_index) < 1000:
+        raise ValueError("api-index.json 数据异常或过小，拒绝覆盖")
+
+    by_book: Dict[str, List[Dict[str, Any]]] = {}
+    for item in all_index:
+        by_book.setdefault(item.get("b", ""), []).append(item)
+
+    target_books = ("ModAPI-Beta", "ModAPI", "Apollo", "PresetAPI", "ShaderSDK")
+    urls_to_fetch: Set[str] = {
+        MODAPI_311_CHANGELOG_URL,
+        MODAPI_310_CHANGELOG_URL,
+        PYTHON_WHITELIST_URL,
+    }
+    for b in target_books:
+        for item in by_book.get(b, []):
+            urls_to_fetch.add(_page_url_from_index_link(item["l"]))
+    if include_guides:
+        for rel_url in CURATED_GUIDES.values():
+            urls_to_fetch.add(DOCS_ROOT_URL + rel_url)
+
+    print(f"需抓取页面总数: {len(urls_to_fetch)} (并发={workers}) ...", flush=True)
+    pages: Dict[str, Tuple[str, Mapping[str, str]]] = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        results = ex.map(lambda u: (u, fetcher(u)), sorted(urls_to_fetch))
+        for u, pair in results:
+            pages[u] = pair
+
+    # 解析 3.11 (ModAPI-Beta) 与其他手册
+    apis_311, events_311, enums_311, miss_311 = _parse_book_entries(by_book.get("ModAPI-Beta", []), pages, "3.11")
+    apis_310, events_310, enums_310, miss_310 = _parse_book_entries(by_book.get("ModAPI", []), pages, "3.10")
+    apis_apollo, events_apollo, _, _ = _parse_book_entries(by_book.get("Apollo", []), pages, "Apollo")
+    apis_preset, events_preset, _, _ = _parse_book_entries(by_book.get("PresetAPI", []), pages, "PresetAPI")
+    apis_shader, events_shader, _, _ = _parse_book_entries(by_book.get("ShaderSDK", []), pages, "ShaderSDK")
+
+    print(
+        f"解析完成: ModAPI-3.11={len(apis_311)} API/{len(events_311)} Event/{len(enums_311)} Enum (miss={miss_311}); "
+        f"ModAPI-3.10={len(apis_310)} API/{len(events_310)} Event (miss={miss_310}); "
+        f"Apollo={len(apis_apollo)}/{len(events_apollo)}; PresetAPI={len(apis_preset)}; ShaderSDK={len(apis_shader)}",
+        flush=True,
+    )
+
+    if not apis_311 or not events_311:
+        raise ValueError("3.11 ModAPI-Beta 解析结果为空，拒绝覆盖")
+
+    all_apis = apis_311 + apis_apollo + apis_preset + apis_shader
+    all_events = events_311 + events_apollo + events_preset + events_shader
+
+    files: Dict[Path, Optional[str]] = {}
+    docs_dir = repo_root / "docs"
+    snapshots_dir = repo_root / "standard" / "registry" / "snapshots"
+
+    # 先标记清理 docs 下旧分类文档（随后重新写入）
+    for sub in ("接口", "事件", "枚举值", "更新信息", "教程", "Apollo", "PresetAPI", "ShaderSDK", "审核与下架"):
+        sub_path = docs_dir / sub
+        if sub_path.exists():
+            for md in sub_path.rglob("*.md"):
+                files[md] = None
+
+    # 1. 结构化 JSON 索引（全手册合一）
+    files[docs_dir / "interface.json"] = _json_text(_group_by_path(all_apis))
+    files[docs_dir / "events.json"] = _json_text(_group_by_path(all_events))
+
+    # 2. 枚举值 Markdown（3.11 ModAPI-Beta）
+    enum_idx_lines = ["# 枚举值索引 (ModSDK 3.11)", ""]
+    for ename in sorted(enums_311):
+        ep = enums_311[ename]
+        files[docs_dir / "枚举值" / f"{ename}.md"] = render_doc(
+            ep["markdown"], ep["url"], _header_value(ep["headers"], "Last-Modified"), "3.11"
+        )
+        enum_idx_lines.append(f"- [{ename}]({ep['url']})")
+    files[docs_dir / "枚举值" / "索引.md"] = "\n".join(enum_idx_lines) + "\n"
+
+    # 3. 各手册紧凑 Markdown 索引页
+    files[docs_dir / "接口" / "Api索引表.md"] = _render_api_index_md("ModSDK 3.11 API 索引", apis_311)
+    files[docs_dir / "事件" / "事件索引表.md"] = _render_api_index_md("ModSDK 3.11 事件索引", events_311)
+    files[docs_dir / "Apollo" / "索引.md"] = _render_api_index_md("Apollo SDK 索引", apis_apollo + events_apollo)
+    files[docs_dir / "PresetAPI" / "索引.md"] = _render_api_index_md("PresetAPI 索引", apis_preset + events_preset)
+    files[docs_dir / "ShaderSDK" / "索引.md"] = _render_api_index_md("ShaderSDK 索引", apis_shader + events_shader)
+
+    # 4. 更新日志与迁移报告
+    cl311_html, cl311_hdr = pages[MODAPI_311_CHANGELOG_URL]
+    cl311_md = html_to_markdown(extract_vp_doc_html(cl311_html), MODAPI_311_CHANGELOG_URL)
+    files[docs_dir / "更新信息" / "3.11.md"] = render_doc(
+        cl311_md, MODAPI_311_CHANGELOG_URL, _header_value(cl311_hdr, "Last-Modified"), "3.11"
+    )
+    comparison = compare_modapi_snapshots(
+        apis_310, events_310, enums_310, apis_311, events_311, enums_311, cl311_md
+    )
+    files[docs_dir / "更新信息" / "3.11-迁移说明.md"] = render_migration_report(comparison)
+
+    # 5. 冻结 3.10 基线与 3.10 → 3.11 差异快照
+    retrieved_at = comparison["retrieved_at"]
+    baseline_310 = {
+        "schema_version": "2.0",
+        "frozen_at": retrieved_at,
+        "version": "3.10",
+        "bedrock_version": "1.21.130",
+        "api_count": len(apis_310),
+        "event_count": len(events_310),
+        "enum_count": len(enums_310),
+        "api_entries": apis_310,
+        "event_entries": events_310,
+    }
+    files[snapshots_dir / "modsdk-3.10-baseline.json"] = _json_text(baseline_310)
+    files[snapshots_dir / "modsdk-3.10-to-3.11.json"] = _json_text(comparison)
+
+    # 6. 精选 mcguide 教程（纯 Markdown，写入 docs/教程/）
+    guide_count = 0
+    if include_guides:
+        for rel_name, rel_url in sorted(CURATED_GUIDES.items()):
+            url = DOCS_ROOT_URL + rel_url
+            gh, ghdr = pages[url]
+            gmd = html_to_markdown(extract_vp_doc_html(gh), url)
+            files[docs_dir / "教程" / f"{rel_name}.md"] = render_doc(
+                gmd, url, _header_value(ghdr, "Last-Modified"), "3.11"
+            )
+            guide_count += 1
+
+    # 7. Python 模块白名单
+    wl_html, wl_hdr = pages[PYTHON_WHITELIST_URL]
+    wl_entries = parse_python_whitelist_entries(wl_html)
+    wl_modules = [e["normalized_name"] for e in wl_entries]
+    if not wl_modules or len(set(wl_modules)) != len(wl_modules):
+        raise ValueError("Python 模块白名单为空或存在重复项，拒绝覆盖")
+    wl_snapshot = build_python_whitelist_snapshot(wl_html, wl_hdr, wl_entries)
+    files[snapshots_dir / "python-module-whitelist.json"] = _json_text(wl_snapshot)
+    files[docs_dir / f"{PYTHON_WHITELIST_DOC_PATH}.md"] = render_python_whitelist(
+        wl_modules, _header_value(wl_hdr, "Last-Modified")
+    )
+
+    # 8. docs/config.json 与 official-docs.json 溯源清单
+    config = {
+        "schema_version": "2.0",
+        "modsdk_version": "3.11",
+        "bedrock_version": "1.26.20",
+        "books": {
+            "ModAPI": {"api_count": len(apis_311), "event_count": len(events_311), "enum_count": len(enums_311)},
+            "Apollo": {"api_count": len(apis_apollo), "event_count": len(events_apollo)},
+            "PresetAPI": {"api_count": len(apis_preset), "event_count": len(events_preset)},
+            "ShaderSDK": {"api_count": len(apis_shader), "event_count": len(events_shader)},
+        },
+        "guide_count": guide_count,
+        "whitelist_count": len(wl_modules),
+    }
+    files[docs_dir / "config.json"] = _json_text(config)
+
+    manifest = {
+        "schema_version": "2.0",
+        "retrieved_at": retrieved_at,
+        "source_index_url": API_INDEX_JSON_URL,
+        "source_index_sha256": _sha256(index_raw),
+        "current": {
+            "version": "3.11",
+            "bedrock_version": "1.26.20",
+            "status": "beta",
+            "docs_base_url": "https://mc.163.com/newdev/docs/api/ModAPI-Beta",
+            "books": config["books"],
+            "missing_anchors_311": miss_311,
+            "missing_anchors_310": miss_310,
+            "guide_count": guide_count,
+        },
+        "python_module_whitelist": {
+            k: wl_snapshot[k]
+            for k in ("source_url", "source_sha256", "modules_sha256", "module_count", "last_modified")
+        },
+        "output_files": [
+            {"path": p.relative_to(repo_root).as_posix(), "sha256": _sha256(c)}
+            for p, c in sorted(files.items())
+            if c is not None
+        ],
+    }
+    files[snapshots_dir / "official-docs.json"] = _json_text(manifest)
+
+    # 写盘前验证所有 JSON 可解析
+    for p, c in files.items():
+        if c is not None and p.suffix == ".json":
+            json.loads(c)
+
+    return SyncPlan(
+        version="3.11",
+        files=files,
+        api_entries=all_apis,
+        event_entries=all_events,
+        comparison=comparison,
+        guide_count=guide_count,
+        page_count=len(pages),
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="全量同步网易官方文档并生成版本差异")
+    parser = argparse.ArgumentParser(description="从网易 newdev/docs 同步 ModSDK 3.11 全量文档与多手册索引")
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--version", default="current")
-    parser.add_argument("--compare-version")
-    parser.add_argument("--cache-dir", type=Path, help="本次调查的原始响应缓存，省略则每次重新抓取")
-    parser.add_argument("--workers", type=int, choices=range(1, 9), default=6)
-    parser.add_argument("--delay", type=float, default=0.15)
-    parser.add_argument("--dry-run", action="store_true", help="完成抓取和数据核对但不替换知识库")
-    parser.add_argument("--skip-python-whitelist", action="store_true")
-    parser.add_argument("--refresh-baseline", action="store_true", help="仅在官网仍提供对应旧版频道时显式重新抓取比较基线")
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--delay", type=float, default=0.02)
+    parser.add_argument("--cache-dir", type=Path, help="可选缓存目录")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--skip-guides", action="store_true")
     args = parser.parse_args(argv)
     try:
         plan = build_sync_plan(
-            args.repo_root, args.version, args.compare_version,
-            not args.skip_python_whitelist, args.workers,
-            CachedFetcher(args.cache_dir, max(0, args.delay)),
-            refresh_baseline=args.refresh_baseline,
+            repo_root=args.repo_root,
+            workers=max(1, min(16, args.workers)),
+            fetcher=CachedFetcher(args.cache_dir, max(0.0, args.delay)),
+            include_guides=not args.skip_guides,
         )
         if not args.dry_run:
             write_files_atomically(args.repo_root, plan.files)
-        print("{} ModSDK {}: {} 文档，{} API，{} 事件，{} 个文件".format(
-            "已核对" if args.dry_run else "已同步", plan.version,
-            len(plan.discovered_doc_paths), len(plan.api_entries), len(plan.event_entries), len(plan.files),
-        ))
+        print(
+            f"{'已核对' if args.dry_run else '已同步'} ModSDK {plan.version}: "
+            f"{plan.page_count} 页面, {len(plan.api_entries)} API, {len(plan.event_entries)} 事件, "
+            f"{plan.guide_count} 篇精选教程, {sum(1 for v in plan.files.values() if v is not None)} 个产出文件",
+            flush=True,
+        )
     except Exception as exc:
-        print("官方文档同步失败: {}".format(exc), file=sys.stderr)
+        print(f"官方文档同步失败: {exc}", file=sys.stderr)
         return 1
     return 0
 

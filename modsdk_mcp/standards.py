@@ -84,6 +84,31 @@ class _StrictRegistryModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
 
+_DOCS_URL_RE = re.compile(
+    r"^https://mc\.163\.com/newdev/docs/api(?:/ModAPI-Beta)?$"
+)
+
+
+def _parse_semver(version: str) -> Tuple[int, ...]:
+    parts = str(version).strip().split(".")
+    if not parts or any(not p.isdigit() for p in parts):
+        raise ValueError("Invalid semver version: {!r}".format(version))
+    return tuple(int(p) for p in parts)
+
+
+def _version_in_range(
+    target: str,
+    min_version: str,
+    max_version: Optional[str] = None,
+) -> bool:
+    t = _parse_semver(target)
+    if t < _parse_semver(min_version):
+        return False
+    if max_version is not None and t > _parse_semver(max_version):
+        return False
+    return True
+
+
 class Rule(_StrictRegistryModel):
     """Strict schema for one versioned development rule."""
 
@@ -92,7 +117,8 @@ class Rule(_StrictRegistryModel):
     domain: Domain
     sides: Tuple[Side, ...]
     artifact_types: Tuple[ArtifactType, ...]
-    versions: Tuple[str, ...]
+    min_version: str = Field(min_length=1)
+    max_version: Optional[str] = None
     severity: Severity
     enforcement: Enforcement
     authority: Authority
@@ -108,7 +134,6 @@ class Rule(_StrictRegistryModel):
     @field_validator(
         "sides",
         "artifact_types",
-        "versions",
         "conditions",
         "do",
         "avoid",
@@ -127,7 +152,6 @@ class Rule(_StrictRegistryModel):
     @field_validator(
         "sides",
         "artifact_types",
-        "versions",
         "conditions",
         "do",
         "avoid",
@@ -147,7 +171,10 @@ class Rule(_StrictRegistryModel):
         return value
 
     @model_validator(mode="after")
-    def _limit_runtime_evidence_enforcement(self) -> "Rule":
+    def _validate_rule_semantics(self) -> "Rule":
+        min_v = _parse_semver(self.min_version)
+        if self.max_version is not None and _parse_semver(self.max_version) < min_v:
+            raise ValueError("max_version must be >= min_version")
         if self.authority == "runtime_evidence" and self.enforcement not in {
             "warn",
             "manual",
@@ -205,8 +232,8 @@ class VersionProfile(_StrictRegistryModel):
     def _require_runtime_boundary(self) -> "VersionProfile":
         if self.runtime_evidence_status == "unreviewed" and not self.source_boundary:
             raise ValueError("未经运行时复核的版本必须声明证据边界")
-        if not re.fullmatch(r"https://mc\.163\.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI(?:-beta)?", self.docs_base_url):
-            raise ValueError("版本文档必须指向网易官方稳定版或 Beta 版频道")
+        if not _DOCS_URL_RE.fullmatch(self.docs_base_url):
+            raise ValueError("版本文档必须指向网易 newdev 官方文档站 ModAPI 或 ModAPI-Beta 频道")
         return self
 
 
@@ -505,13 +532,12 @@ class StandardsRegistry:
                         rule.id, ", ".join(unknown_sources)
                     )
                 )
-            unknown_versions = sorted(set(rule.versions) - known_versions)
-            if unknown_versions:
-                errors.append(
-                    "Rule {} references unknown versions: {}".format(
-                        rule.id, ", ".join(unknown_versions)
-                    )
-                )
+            try:
+                _parse_semver(rule.min_version)
+                if rule.max_version is not None:
+                    _parse_semver(rule.max_version)
+            except ValueError as exc:
+                errors.append("Rule {} has invalid version range: {}".format(rule.id, exc))
             if rule.detector is not None and rule.detector not in known_detectors:
                 errors.append(
                     "Rule {} uses undeclared detector {}".format(
@@ -676,7 +702,9 @@ class StandardsRegistry:
 
         selected = []
         for rule in self._rules:
-            if canonical_version is not None and canonical_version not in rule.versions:
+            if canonical_version is not None and not _version_in_range(
+                canonical_version, rule.min_version, rule.max_version
+            ):
                 continue
             if domain_filter is not None and rule.domain not in domain_filter:
                 continue

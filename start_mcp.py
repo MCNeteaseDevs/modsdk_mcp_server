@@ -1,21 +1,21 @@
+# -*- coding: utf-8 -*-
 """
-MCP Server 启动脚本（通用入口）
-使用绝对路径调用本文件即可启动，无需 cwd 参数，兼容所有 MCP 客户端。
+ModSDK 3.11 MCP Server 启动脚本（通用入口）
 
 用法:
   python start_mcp.py          # stdio 模式（默认）
-  python start_mcp.py --sse    # SSE 模式
+  python start_mcp.py --http   # Streamable HTTP (/mcp) + 兼容 SSE (/sse)
+  python start_mcp.py --sse    # 同 --http
 """
-import sys
 import os
+import sys
 
-# 将项目根目录加入 Python 路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from modsdk_mcp.server import run, run_sse
+from modsdk_mcp.server import run, run_http
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--sse":
-        run_sse()
+    if len(sys.argv) > 1 and sys.argv[1] in ("--http", "--sse"):
+        run_http()
     else:
         run()

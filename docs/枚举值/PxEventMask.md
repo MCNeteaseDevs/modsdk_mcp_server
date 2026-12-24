@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/PxEventMask.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/PxEventMask.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  PxEventMask
+# PxEventMask
 
 class in mod.common.minecraftEnum
 
@@ -20,5 +21,4 @@ class PxEventMask(object):
     Lost = 0x4          # 需要接触结束事件
     Server = 0x8        # 需要服务器事件
     Client = 0x10       # 需要客户端事件
-
 ```
