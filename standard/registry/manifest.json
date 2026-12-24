@@ -1,22 +1,27 @@
 {
-  "schema_version": "1.0",
-  "registry_version": "2026.11.03",
-  "default_version": "3.10",
+  "schema_version": "2.0",
+  "registry_version": "2026.12.24",
+  "default_version": "3.11",
   "source_file": "sources.json",
   "version_files": {
-    "3.9": "versions/3.9.json",
-    "3.10": "versions/3.10.json"
+    "3.10": "versions/3.10.json",
+    "3.11": "versions/3.11.json"
   },
   "rule_files": [
     "rules/python.json",
     "rules/architecture.json",
     "rules/json-content.json",
     "rules/json-ui.json",
-    "rules/modsdk-3.10.json"
+    "rules/modsdk-3.10.json",
+    "rules/modsdk-3.11.json"
   ],
+  "schema_files": {
+    "components": "schemas/components.json",
+    "patterns": "schemas/patterns.json"
+  },
   "snapshot_files": {
     "python_module_whitelist": "snapshots/python-module-whitelist.json",
-    "version_changes": "snapshots/modsdk-3.9-to-3.10.json",
+    "version_changes": "snapshots/modsdk-3.10-to-3.11.json",
     "official_docs": "snapshots/official-docs.json"
   },
   "required_rule_fields": [
@@ -25,7 +30,7 @@
     "domain",
     "sides",
     "artifact_types",
-    "versions",
+    "min_version",
     "severity",
     "enforcement",
     "authority",
@@ -135,9 +140,15 @@
   "detectors": [
     "json.biome_namespace",
     "json.block_profile",
+    "json.connected_texture",
+    "json.duplicate_keys",
     "json.identifier",
     "json.item_format",
+    "json.manifest",
     "json.parse",
+    "json.worldgen",
+    "project.cross_file_graph",
+    "python.api_contract",
     "python.cross_side_import",
     "python.dynamic_import",
     "python.encoding",

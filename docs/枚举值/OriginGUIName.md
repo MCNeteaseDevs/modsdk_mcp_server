@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/OriginGUIName.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/OriginGUIName.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  OriginGUIName
+# OriginGUIName
 
 class in mod.common.minecraftEnum
 
@@ -52,5 +53,4 @@ class OriginGUIName(object):
 	Store = "binding.area.store"  #商店按钮
 	VState0 = "binding.area.vstate0"  #视图状态0
 	VoiceTrans = "binding.area.voice_trans"  #语音转文字按钮（若”我的好友“已启用，则会消失）
-
 ```

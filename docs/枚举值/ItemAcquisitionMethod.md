@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/ItemAcquisitionMethod.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/ItemAcquisitionMethod.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  ItemAcquisitionMethod
+# ItemAcquisitionMethod
 
 class in mod.common.minecraftEnum
 
@@ -30,5 +31,4 @@ class ItemAcquisitionMethod(object):
     Fishing = 11                # 通过钓鱼的方式获得。服务端和客户端均触发。
     Container = 13              # 通过容器的方式获得，目前只支持锻造台。从客户端触发。
     Feeding = 14                # 被喂食。从服务端触发。
-
 ```

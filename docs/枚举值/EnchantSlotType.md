@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/EnchantSlotType.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/EnchantSlotType.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  EnchantSlotType
+# EnchantSlotType
 
 class in mod.common.minecraftEnum
 
@@ -51,5 +52,4 @@ class EnchantSlotType(object):
 	COMPASS = 524288			# 指南针
 	MUSHROOM_STICK = 1048576	# 诡异菌钓竿
 	BRUSH = 2097152				# 刷子
-
 ```

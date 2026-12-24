@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/OpenContainerId.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/OpenContainerId.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  OpenContainerId
+# OpenContainerId
 
 class in mod.common.minecraftEnum
 
@@ -36,5 +37,4 @@ class OpenContainerId(object):
 	DynamicContainer = 64 # 收纳袋槽位
 	NeteaseContainer = 65 # 自定义方块容器槽位 (关闭后放入物品数据存于方块实体中)
 	NeteaseUIContainer = 66 # 网易UI槽位 (数据存于玩家中，关闭ui后放入物品返回背包)
-
 ```

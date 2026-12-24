@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "rules": [
     {
       "id": "SDK-RELEASE-310",
@@ -10,9 +10,6 @@
       ],
       "artifact_types": [
         "mixed"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "info",
       "enforcement": "guide",
@@ -46,7 +43,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": "3.10"
     },
     {
       "id": "PHYSX-EXPERIMENTAL-001",
@@ -58,9 +57,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "manual",
@@ -94,7 +90,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "PHYSX-SHAPE-001",
@@ -106,9 +104,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -145,7 +140,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "PHYSX-FORCE-001",
@@ -156,9 +153,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -193,7 +187,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "PHYSX-JOINT-001",
@@ -204,9 +200,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -241,7 +234,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "PHYSX-SIMULATION-001",
@@ -253,9 +248,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -292,7 +284,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "CAMERA-PROJECTION-001",
@@ -304,9 +298,6 @@
       "artifact_types": [
         "python",
         "ui_python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -344,7 +335,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "ROOM-METADATA-001",
@@ -355,9 +348,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -394,7 +384,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "ROOM-HOST-001",
@@ -405,9 +397,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -443,7 +432,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "TAG-LOOKUP-001",
@@ -455,9 +446,6 @@
       "artifact_types": [
         "behavior_json",
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -493,7 +481,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "RENDER-ATLAS-001",
@@ -504,9 +494,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -542,7 +529,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "RENDER-CLOUD-001",
@@ -553,9 +542,6 @@
       ],
       "artifact_types": [
         "resource_json"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "manual",
@@ -586,7 +572,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "MODEL-DIMENSION-001",
@@ -597,9 +585,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -631,7 +616,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     },
     {
       "id": "ENCHANT-ENUM-001",
@@ -643,9 +630,6 @@
       ],
       "artifact_types": [
         "python"
-      ],
-      "versions": [
-        "3.10"
       ],
       "severity": "warning",
       "enforcement": "guide",
@@ -679,7 +663,9 @@
         "netease-modsdk-310-release",
         "netease-modsdk-api-docs"
       ],
-      "detector": null
+      "detector": null,
+      "min_version": "3.10",
+      "max_version": null
     }
   ]
 }

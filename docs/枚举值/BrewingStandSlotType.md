@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/BrewingStandSlotType.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/BrewingStandSlotType.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  BrewingStandSlotType
+# BrewingStandSlotType
 
 class in mod.common.minecraftEnum
 
@@ -19,5 +20,4 @@ class BrewingStandSlotType:
 	SLOT_POTION2 = 2  		# 药水槽位2
 	SLOT_POTION3 = 3  		# 药水槽位3
 	SLOT_FUEL = 4 			# 燃料槽位
-
 ```

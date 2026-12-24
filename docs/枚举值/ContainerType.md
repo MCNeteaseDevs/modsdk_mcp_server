@@ -1,10 +1,11 @@
 ---
-source_url: "https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/%E6%9E%9A%E4%B8%BE%E5%80%BC/ContainerType.html"
-last_modified: "Wed, 28 Oct 2026 10:10:37 GMT"
-synced_from: "NetEase developer official website"
+source_url: "https://mc.163.com/newdev/docs/api/ModAPI-Beta/meijuzhi/ContainerType.html"
+last_modified: ""
+sdk_version: "3.11"
+synced_from: "NetEase newdev official docs"
 ---
 
-#  ContainerType
+# ContainerType
 
 class in mod.common.minecraftEnum
 
@@ -40,5 +41,4 @@ class ContainerType(object):
 	CHEST_BOAT = 34 # 运输船
 	DECORATED_POT = 35 # 饰纹陶罐
 	CRAFTER = 36 # 合成器
-
 ```
